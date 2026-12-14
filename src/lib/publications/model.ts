@@ -60,11 +60,12 @@ export const DEFAULT_LINK_LABEL: Record<PublicationKind, string> = {
     formation: "Voir la formation",
 };
 
-/** Lieux proposés dans la liste de l'admin ; « Autre lieu… » permet d'en saisir un autre. */
-export const LOCATION_PRESETS = ["En ligne", "Dakar", "En ligne et Dakar"] as const;
-export const DEFAULT_LOCATION = LOCATION_PRESETS[0];
+/** Seuls lieux possibles d'une publication (liste fermée dans l'admin). */
+export const LOCATION_PRESETS = ["En ligne", "Présentiel"] as const;
+export type PublicationLocation = (typeof LOCATION_PRESETS)[number];
+export const DEFAULT_LOCATION: PublicationLocation = "En ligne";
 
-export function isPresetLocation(value: string): boolean {
+export function isPresetLocation(value: string): value is PublicationLocation {
     return (LOCATION_PRESETS as readonly string[]).includes(value);
 }
 

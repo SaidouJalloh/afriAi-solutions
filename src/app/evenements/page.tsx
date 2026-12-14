@@ -18,6 +18,19 @@ export const metadata: Metadata = {
         "Découvrez les événements et formations d'AfriAI Solutions : développement web, intelligence artificielle, data, UX/UI et rencontres avec des professionnels. Rejoignez nos prochaines sessions pour enrichir votre parcours.",
 };
 
+/** Locaux d'AfriAI Solutions (même adresse que dans layout.tsx). */
+const AFRIAI_PLACE = {
+    "@type": "Place",
+    name: "AfriAI Solutions",
+    address: {
+        "@type": "PostalAddress",
+        streetAddress: "Yeumbeul Asecna, Immeuble 14",
+        addressLocality: "Dakar",
+        postalCode: "11500",
+        addressCountry: "SN",
+    },
+};
+
 /** Données structurées schema.org/Event des événements à venir (Google Événements). */
 function eventsJsonLd(events: EventItem[]) {
     const dated = events.filter((e) => e.category === "evenement" && e.startsAt);
@@ -27,15 +40,7 @@ function eventsJsonLd(events: EventItem[]) {
         "@context": "https://schema.org",
         "@type": "ItemList",
         itemListElement: dated.map((event, index) => {
-            const place = event.location.trim();
-            const online = place.toLowerCase() === "en ligne";
-            // « En ligne et Dakar » : en ligne et sur place.
-            const mixed = !online && /en ligne/i.test(place);
-            const physicalPlace = place.replace(/en ligne( et)?/i, "").trim() || place;
-            const virtual = {
-                "@type": "VirtualLocation",
-                url: event.linkUrl ?? "https://afriaisolutions.com/evenements",
-            };
+            const online = event.location === "En ligne";
             return {
                 "@type": "ListItem",
                 position: index + 1,
@@ -47,14 +52,11 @@ function eventsJsonLd(events: EventItem[]) {
                     eventStatus: "https://schema.org/EventScheduled",
                     eventAttendanceMode: online
                         ? "https://schema.org/OnlineEventAttendanceMode"
-                        : mixed
-                          ? "https://schema.org/MixedEventAttendanceMode"
-                          : "https://schema.org/OfflineEventAttendanceMode",
+                        : "https://schema.org/OfflineEventAttendanceMode",
+                    // « Présentiel » : dans les locaux d'AfriAI Solutions.
                     location: online
-                        ? virtual
-                        : mixed
-                          ? [virtual, { "@type": "Place", name: physicalPlace, address: physicalPlace }]
-                          : { "@type": "Place", name: place, address: place },
+                        ? { "@type": "VirtualLocation", url: event.linkUrl ?? "https://afriaisolutions.com/evenements" }
+                        : AFRIAI_PLACE,
                     ...(event.imageUrl && { image: [event.imageUrl] }),
                     ...(event.linkUrl && { url: event.linkUrl }),
                     organizer: {

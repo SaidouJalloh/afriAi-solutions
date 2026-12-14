@@ -3,6 +3,7 @@
 // contraintes de la table).
 
 import { z } from "zod";
+import { LOCATION_PRESETS } from "@/lib/publications/model";
 
 const localDateTime = z
     .string()
@@ -29,11 +30,7 @@ export const publicationFormSchema = z
         linkLabel: z.string().trim().max(40, "40 caractères maximum."),
         startsAt: localDateTime,
         endsAt: localDateTime,
-        location: z
-            .string()
-            .trim()
-            .min(1, "Précisez le lieu.")
-            .max(120, "120 caractères maximum."),
+        location: z.enum(LOCATION_PRESETS, { error: "Choisissez « En ligne » ou « Présentiel »." }),
         isPublished: z.boolean(),
         isFeatured: z.boolean(),
     })
