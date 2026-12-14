@@ -1,0 +1,348 @@
+/* admin.module.scss — espace d'administration de la vitrine */
+
+.shell {
+    @apply min-h-screen bg-[#f6f6fb] text-foreground;
+}
+
+/* ─── Barre supérieure ─────────────────────────────────────────────── */
+
+.topbar {
+    @apply sticky top-0 z-20 bg-primary text-primary-foreground shadow-sm;
+}
+
+.topbarInner {
+    @apply max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4;
+}
+
+.brand {
+    @apply flex items-center gap-3 font-poppins font-semibold;
+}
+
+.brandSub {
+    @apply hidden sm:inline text-primary-foreground/70 font-normal text-sm;
+}
+
+.topbarActions {
+    @apply flex items-center gap-4 text-sm;
+}
+
+.topbarEmail {
+    @apply hidden md:inline text-primary-foreground/70;
+}
+
+.topbarLink {
+    @apply text-primary-foreground/90 hover:text-white underline-offset-4 hover:underline;
+}
+
+.logoutButton {
+    @apply rounded-md border border-white/30 px-3 py-1.5 hover:bg-white/10 transition;
+}
+
+/* ─── Contenu ──────────────────────────────────────────────────────── */
+
+.main {
+    @apply max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6;
+}
+
+.pageHeader {
+    @apply flex flex-wrap items-end justify-between gap-4;
+}
+
+.pageTitle {
+    @apply font-poppins text-2xl font-semibold;
+}
+
+.pageSubtitle {
+    @apply text-sm text-muted-foreground mt-1;
+}
+
+.backLink {
+    @apply text-sm text-primary font-medium hover:underline;
+}
+
+.primaryButton {
+    @apply inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground font-semibold text-sm py-2.5 px-5 rounded-md shadow-sm;
+    @apply hover:bg-[#1B1464] transition disabled:opacity-60 disabled:cursor-not-allowed;
+}
+
+.secondaryButton {
+    @apply inline-flex items-center justify-center gap-2 bg-white text-foreground font-medium text-sm py-2.5 px-5 rounded-md border border-border;
+    @apply hover:border-primary/40 hover:text-primary transition disabled:opacity-60;
+}
+
+.panel {
+    @apply bg-white rounded-xl border border-border shadow-white-card;
+}
+
+/* ─── Liste ────────────────────────────────────────────────────────── */
+
+.stats {
+    @apply flex flex-wrap gap-2 text-xs;
+}
+
+.stat {
+    @apply rounded-full bg-white border border-border px-3 py-1 text-muted-foreground;
+}
+
+.statValue {
+    @apply font-semibold text-foreground;
+}
+
+.list {
+    @apply divide-y divide-border;
+}
+
+.row {
+    @apply grid gap-3 p-4 items-center;
+    grid-template-columns: 4rem 1fr;
+
+    @media (min-width: 1025px) {
+        grid-template-columns: 4.5rem minmax(0, 1fr) 11rem 8rem auto;
+    }
+}
+
+.thumb {
+    @apply relative w-16 h-12 lg:w-[4.5rem] lg:h-12 rounded-md overflow-hidden bg-muted;
+}
+
+.thumbPlaceholder {
+    @apply absolute inset-0 flex items-center justify-center text-white/80 text-[10px] font-semibold uppercase;
+    background: linear-gradient(135deg, #251c8c 0%, #33cae5 140%);
+}
+
+.rowMain {
+    @apply min-w-0 flex flex-col gap-1;
+}
+
+.rowTitle {
+    @apply font-medium text-foreground truncate;
+}
+
+.rowMeta {
+    @apply flex flex-wrap items-center gap-2 text-xs text-muted-foreground;
+}
+
+.rowDate {
+    @apply text-sm text-muted-foreground col-span-2 lg:col-span-1;
+}
+
+.rowStatus {
+    @apply flex flex-wrap gap-1.5 col-span-2 lg:col-span-1;
+}
+
+.rowActions {
+    @apply flex flex-wrap items-center gap-2 col-span-2 lg:col-span-1 lg:justify-end;
+}
+
+.chip {
+    @apply inline-flex items-center text-[11px] font-medium py-0.5 px-2 rounded-full border;
+}
+
+.chipEvenement {
+    @apply text-primary bg-primary/10 border-primary/20;
+}
+
+.chipFormation {
+    @apply bg-afri-secondary/10 border-afri-secondary/30;
+    color: #1795ac;
+}
+
+.chipPublished {
+    @apply text-emerald-700 bg-emerald-50 border-emerald-200;
+}
+
+.chipDraft {
+    @apply text-amber-700 bg-amber-50 border-amber-200;
+}
+
+.chipMuted {
+    @apply text-muted-foreground bg-muted border-border;
+}
+
+.chipFeatured {
+    @apply text-primary bg-primary/5 border-primary/30;
+}
+
+.actionButton {
+    @apply text-xs font-medium py-1.5 px-2.5 rounded-md border border-border bg-white text-foreground;
+    @apply hover:border-primary/40 hover:text-primary transition disabled:opacity-50;
+}
+
+.actionButtonActive {
+    @apply border-primary/40 text-primary bg-primary/5;
+}
+
+.dangerButton {
+    @apply text-xs font-medium py-1.5 px-2.5 rounded-md border border-red-200 text-red-700 bg-white;
+    @apply hover:bg-red-50 transition disabled:opacity-50;
+}
+
+.dangerButtonConfirm {
+    @apply bg-red-600 text-white border-red-600 hover:bg-red-700;
+}
+
+.emptyState {
+    @apply p-10 text-center text-muted-foreground flex flex-col items-center gap-4;
+}
+
+/* ─── Formulaire ───────────────────────────────────────────────────── */
+
+.formLayout {
+    @apply grid gap-6 items-start;
+
+    @media (min-width: 1025px) {
+        grid-template-columns: minmax(0, 1fr) 22rem;
+    }
+}
+
+.form {
+    @apply p-5 sm:p-6 flex flex-col gap-5;
+}
+
+.fieldset {
+    @apply flex flex-col gap-4 border-0 p-0 m-0;
+}
+
+.legend {
+    @apply font-poppins font-semibold text-base mb-1;
+}
+
+.field {
+    @apply flex flex-col gap-1.5;
+}
+
+.fieldRow {
+    @apply grid sm:grid-cols-2 gap-4;
+}
+
+.label {
+    @apply text-sm font-medium text-foreground;
+}
+
+.optional {
+    @apply text-muted-foreground font-normal;
+}
+
+.input {
+    @apply w-full rounded-md border border-border bg-white px-3 py-2.5 text-sm text-foreground;
+    @apply focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary;
+}
+
+.inputError {
+    @apply border-red-400 focus:ring-red-200 focus:border-red-500;
+}
+
+.textarea {
+    @apply min-h-[6.5rem] resize-y;
+}
+
+.hint {
+    @apply text-xs text-muted-foreground flex justify-between gap-3;
+}
+
+.counterOver {
+    @apply text-red-600 font-medium;
+}
+
+.error {
+    @apply text-xs text-red-600;
+}
+
+.kindChoice {
+    @apply grid grid-cols-2 gap-3;
+}
+
+.kindOption {
+    @apply relative flex flex-col gap-0.5 rounded-lg border border-border bg-white p-3 cursor-pointer transition;
+    @apply hover:border-primary/40;
+
+    input {
+        @apply sr-only;
+    }
+}
+
+.kindOptionActive {
+    @apply border-primary ring-2 ring-primary/20 bg-primary/5;
+}
+
+.kindTitle {
+    @apply text-sm font-semibold;
+}
+
+.kindHelp {
+    @apply text-xs text-muted-foreground;
+}
+
+.checkbox {
+    @apply flex items-start gap-3 cursor-pointer;
+
+    input {
+        @apply mt-0.5 w-4 h-4 accent-[#251c8c];
+    }
+}
+
+.checkboxText {
+    @apply flex flex-col text-sm;
+}
+
+.imagePicker {
+    @apply flex flex-col sm:flex-row gap-4 items-start;
+}
+
+.imagePreview {
+    @apply relative w-full sm:w-48 aspect-[3/2] rounded-lg overflow-hidden bg-muted border border-border shrink-0;
+}
+
+.imagePreview img {
+    @apply object-cover;
+}
+
+.imageEmpty {
+    @apply absolute inset-0 flex items-center justify-center text-xs text-muted-foreground text-center px-3;
+}
+
+.imageActions {
+    @apply flex flex-col gap-2 text-xs text-muted-foreground;
+}
+
+.imageButtons {
+    @apply flex flex-wrap gap-2;
+}
+
+.formFooter {
+    @apply flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-border;
+}
+
+.previewColumn {
+    @apply flex flex-col gap-3 lg:sticky lg:top-24;
+}
+
+.previewLabel {
+    @apply text-xs font-semibold uppercase tracking-wide text-muted-foreground;
+}
+
+/* ─── Connexion ────────────────────────────────────────────────────── */
+
+.loginPage {
+    @apply min-h-screen flex items-center justify-center bg-primary px-4;
+}
+
+.loginCard {
+    @apply w-full max-w-sm bg-white rounded-2xl shadow-violet-card p-7 flex flex-col gap-5;
+}
+
+.loginBrand {
+    @apply flex items-center gap-3;
+}
+
+.loginTitle {
+    @apply font-poppins text-xl font-semibold;
+}
+
+.loginText {
+    @apply text-sm text-muted-foreground;
+}
+
+.loginError {
+    @apply text-sm text-red-700 bg-red-50 border border-red-200 rounded-md px-3 py-2;
+}

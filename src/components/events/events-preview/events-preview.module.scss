@@ -1,0 +1,30 @@
+/* events-preview.module.scss */
+
+.section {
+    @apply xl:w-[80%] w-[95%] max-w-[90rem] mx-auto mt-20 flex flex-col gap-3;
+}
+
+.title {
+    @apply lg:text-lg text-sm font-semibold uppercase text-primary;
+}
+
+.subtitle {
+    @apply font-poppins font-medium lg:text-2xl text-xl text-foreground leading-snug w-full;
+}
+
+.list {
+    @apply mt-10 grid lg:grid-cols-3 sm:grid-cols-2 grid-cols-1 gap-6;
+}
+
+.item {
+    @apply w-full;
+}
+
+.link {
+    @apply mt-10 mx-auto inline-flex items-center gap-2 text-primary font-semibold lg:text-lg text-base;
+    @apply hover:gap-3 transition-all;
+}
+
+.linkIcon {
+    @apply w-4 h-4;
+}

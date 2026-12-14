@@ -248,7 +248,7 @@ import { scrollToSection } from "@/utils/scroll-to-section";
 
 
 
-type currentPageType = "landing-page" | "faq";
+type currentPageType = "landing-page" | "faq" | "events";
 interface FooterProps {
     currentPage?: currentPageType;
 }
@@ -268,6 +268,7 @@ interface BottomLinkProps {
 const infoLinks = [
     { href: "#services", label: "Services", isInternal: true },
     { href: "#projects", label: "Projets", isInternal: true },
+    { href: "/evenements", label: "Événements", isInternal: false },
     { href: "#team", label: "Équipe", isInternal: true },
     { href: "#faq", label: "FAQ", isInternal: true },
     { href: "/conditions-generales", label: "Conditions Générales", isInternal: false },
@@ -310,23 +311,26 @@ function InfoLink({ href, label, isInternal, currentPage = "landing-page" }: Inf
         scrollToSection(href);
     };
 
-    if (currentPage === "faq") {
+    const isAnchor = href.startsWith("#");
+
+    // Ancre : scroll fluide sur l'accueil, sinon navigation vers /#ancre
+    if (isInternal && isAnchor) {
+        if (currentPage === "landing-page") {
+            return (
+                <li>
+                    <button onClick={handleClick} className={styles.infoLink}>
+                        <ChevronDoubleRight className={styles.chevronIcon} />
+                        <span>{label}</span>
+                    </button>
+                </li>
+            );
+        }
         return (
             <li>
                 <Link href={`/${href}`} className={styles.infoLink}>
                     <ChevronDoubleRight className={styles.chevronIcon} />
                     <span>{label}</span>
                 </Link>
-            </li>
-        );
-    }
-    if (isInternal && href.startsWith("#")) {
-        return (
-            <li>
-                <button onClick={handleClick} className={styles.infoLink}>
-                    <ChevronDoubleRight className={styles.chevronIcon} />
-                    <span>{label}</span>
-                </button>
             </li>
         );
     }
@@ -347,22 +351,23 @@ function BottomLink({ href, label, isInternal, currentPage = "landing-page" }: B
         scrollToSection(href);
     };
 
-    if (currentPage === "faq") {
+    const isAnchor = href.startsWith("#");
+
+    if (isInternal && isAnchor) {
+        if (currentPage === "landing-page") {
+            return (
+                <li>
+                    <button onClick={handleClick} className={styles.bottomLink}>
+                        {label}
+                    </button>
+                </li>
+            );
+        }
         return (
             <li>
                 <Link href={`/${href}`} className={styles.bottomLink}>
                     {label}
                 </Link>
-            </li>
-        );
-    }
-
-    if (isInternal && href.startsWith("#")) {
-        return (
-            <li>
-                <button onClick={handleClick} className={styles.bottomLink}>
-                    {label}
-                </button>
             </li>
         );
     }

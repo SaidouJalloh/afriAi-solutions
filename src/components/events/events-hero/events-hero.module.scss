@@ -1,0 +1,68 @@
+/* events-hero.module.scss */
+
+.hero {
+    @apply relative bg-primary overflow-hidden;
+    @apply xl:pt-48 lg:pt-44 pt-36 pb-24;
+}
+
+.content {
+    @apply xl:w-[80%] w-[90%] max-w-[90rem] mx-auto relative z-10 flex flex-col gap-4;
+}
+
+.title {
+    @apply text-primary-foreground font-semibold leading-snug lg:text-5xl text-3xl max-w-[40rem];
+}
+
+.breadcrumb {
+    @apply flex items-center gap-2 text-primary-foreground/80 text-sm font-medium;
+}
+
+.breadcrumbLink {
+    @apply hover:text-primary-foreground transition;
+}
+
+.breadcrumbCurrent {
+    @apply text-primary-foreground;
+}
+
+/* Cercles décoratifs */
+.circleTop {
+    @apply absolute z-0 hidden lg:block;
+    top: 5.5rem;
+    right: 16%;
+    width: 9rem;
+    height: 9rem;
+    border-radius: 9999px;
+    padding: 6px;
+    border: 2px dashed rgba(255, 255, 255, 0.6);
+}
+
+.circleBottom {
+    @apply absolute z-0 hidden lg:block;
+    top: 12rem;
+    right: 4%;
+    width: 12rem;
+    height: 12rem;
+    border-radius: 9999px;
+    padding: 6px;
+    border: 2px dashed rgba(255, 255, 255, 0.6);
+}
+
+.circleImage {
+    @apply object-cover w-full h-full rounded-full;
+}
+
+.scrollDown {
+    @apply absolute left-1/2 -translate-x-1/2 bottom-6 z-10 text-primary-foreground/80 hover:text-primary-foreground transition;
+    animation: bounce 2s infinite;
+}
+
+@keyframes bounce {
+    0%,
+    100% {
+        transform: translate(-50%, 0);
+    }
+    50% {
+        transform: translate(-50%, 6px);
+    }
+}

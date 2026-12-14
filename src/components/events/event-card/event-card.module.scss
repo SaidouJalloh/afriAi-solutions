@@ -1,0 +1,105 @@
+/* event-card.module.scss */
+
+.card {
+    @apply flex flex-col h-full bg-card rounded-xl overflow-hidden shadow-white-card border border-border;
+    @apply transition-transform duration-300;
+}
+
+.link {
+    @apply cursor-pointer hover:-translate-y-1 hover:shadow-violet-card;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2;
+}
+
+.past .image,
+.past .placeholder {
+    @apply grayscale-[60%];
+}
+
+.imageWrapper {
+    @apply relative w-full aspect-[3/2] overflow-hidden bg-muted;
+}
+
+.image {
+    @apply object-cover;
+}
+
+.placeholder {
+    @apply absolute inset-0 flex items-center justify-center;
+}
+
+.placeholder-evenement {
+    background: linear-gradient(135deg, #251c8c 0%, #3a2fc4 55%, #33cae5 140%);
+}
+
+.placeholder-formation {
+    background: linear-gradient(135deg, #1795ac 0%, #33cae5 60%, #251c8c 160%);
+}
+
+.placeholderIcon {
+    @apply w-14 h-14 text-white/80;
+}
+
+.badge {
+    @apply absolute top-3 right-3 z-10 bg-background/95 text-primary text-xs font-semibold py-1.5 px-3 rounded-md shadow-sm;
+}
+
+.badgePast {
+    @apply text-muted-foreground;
+}
+
+.content {
+    @apply flex flex-col flex-1 gap-2 p-4;
+}
+
+.meta {
+    @apply flex items-center gap-3 flex-wrap;
+}
+
+.category {
+    @apply text-xs font-medium py-1 px-3 rounded-full border;
+}
+
+.evenement {
+    @apply text-primary bg-primary/10 border-primary/20;
+}
+
+.formation {
+    @apply bg-afri-secondary/10 border-afri-secondary/30;
+    color: #1795ac;
+}
+
+.date {
+    @apply text-xs text-muted-foreground font-medium;
+}
+
+.title {
+    @apply font-poppins font-semibold text-base text-foreground leading-snug;
+}
+
+.description {
+    @apply text-sm text-muted-foreground leading-relaxed;
+}
+
+.footer {
+    @apply mt-auto pt-1 flex items-center justify-between gap-3 flex-wrap;
+}
+
+.location {
+    @apply flex items-center gap-1.5 text-sm text-foreground/80;
+}
+
+.pinIcon {
+    @apply w-4 h-4 text-primary shrink-0;
+}
+
+.cta {
+    @apply inline-flex items-center gap-1.5 text-sm font-semibold text-primary;
+}
+
+.ctaIcon {
+    @apply w-3 h-3 transition-transform;
+}
+
+.link:hover .ctaIcon {
+    @apply translate-x-0.5;
+}
