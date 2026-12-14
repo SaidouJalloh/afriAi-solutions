@@ -32,7 +32,7 @@ export const publicationFormSchema = z
         location: z
             .string()
             .trim()
-            .min(1, "Indiquez un lieu (ou « En ligne »).")
+            .min(1, "Précisez le lieu.")
             .max(120, "120 caractères maximum."),
         isPublished: z.boolean(),
         isFeatured: z.boolean(),

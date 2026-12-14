@@ -14,6 +14,9 @@ import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { MEDIA_BUCKET, mediaPublicUrl } from "@/lib/supabase/config";
 import {
     DEFAULT_LINK_LABEL,
+    DEFAULT_LOCATION,
+    LOCATION_PRESETS,
+    isPresetLocation,
     isoToLocalInput,
     localInputToIso,
     toEventItem,
@@ -27,6 +30,9 @@ type ImageState =
     | { kind: "none" }
     | { kind: "existing"; path: string; url: string }
     | { kind: "new"; prepared: PreparedImage; url: string };
+
+/** Valeur du choix « Autre lieu… » dans la liste (jamais enregistrée). */
+const OTHER_LOCATION = "__autre__";
 
 const KIND_OPTIONS: { value: PublicationKind; title: string; help: string }[] = [
     { value: "evenement", title: "Événement", help: "Conférence, atelier, rencontre — date obligatoire" },
@@ -42,7 +48,7 @@ function defaultsFrom(publication?: PublicationRow): PublicationFormValues {
         linkLabel: publication?.link_label ?? "",
         startsAt: isoToLocalInput(publication?.starts_at ?? null),
         endsAt: isoToLocalInput(publication?.ends_at ?? null),
-        location: publication?.location ?? "En ligne",
+        location: publication?.location ?? DEFAULT_LOCATION,
         isPublished: publication?.is_published ?? false,
         isFeatured: publication?.is_featured ?? false,
     };
@@ -57,11 +63,17 @@ export default function PublicationForm({ publication }: { publication?: Publica
             : { kind: "none" },
     );
     const [preparing, setPreparing] = useState(false);
+    const otherLocationInput = useRef<HTMLInputElement | null>(null);
+    const [locationChoice, setLocationChoice] = useState<string>(() => {
+        const initial = publication?.location ?? DEFAULT_LOCATION;
+        return isPresetLocation(initial) ? initial : OTHER_LOCATION;
+    });
 
     const {
         register,
         handleSubmit,
         watch,
+        setValue,
         formState: { errors, isSubmitting },
     } = useForm<PublicationFormValues>({
         resolver: zodResolver(publicationFormSchema),
@@ -91,7 +103,7 @@ export default function PublicationForm({ publication }: { publication?: Publica
                         ? localInputToIso(values.startsAt)
                         : null,
                     ends_at: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(values.endsAt) ? localInputToIso(values.endsAt) : null,
-                    location: values.location || "En ligne",
+                    location: values.location || DEFAULT_LOCATION,
                     is_featured: values.isFeatured,
                     imageUrl: image.kind === "none" ? null : image.url,
                 },
@@ -99,6 +111,20 @@ export default function PublicationForm({ publication }: { publication?: Publica
             ),
         [values, image, publication?.id],
     );
+
+    function onChooseLocation(event: React.ChangeEvent<HTMLSelectElement>) {
+        const choice = event.target.value;
+        setLocationChoice(choice);
+        if (choice === OTHER_LOCATION) {
+            setValue("location", "", { shouldDirty: true });
+            // Le champ apparaît au rendu suivant.
+            requestAnimationFrame(() => otherLocationInput.current?.focus());
+        } else {
+            setValue("location", choice, { shouldDirty: true, shouldValidate: true });
+        }
+    }
+
+    const { ref: locationRef, ...locationField } = register("location");
 
     async function onPickImage(event: React.ChangeEvent<HTMLInputElement>) {
         const file = event.target.files?.[0];
@@ -317,18 +343,47 @@ export default function PublicationForm({ publication }: { publication?: Publica
                             Heure de Dakar (GMT). Sans date de fin, l’événement passe dans « Passés » le lendemain.
                         </span>
                     </p>
-                    <div className={styles.field}>
-                        <label htmlFor="location" className={styles.label}>
-                            Lieu
-                        </label>
-                        <input
-                            id="location"
-                            placeholder="En ligne"
-                            className={`${styles.input} ${errors.location ? styles.inputError : ""}`}
-                            {...register("location")}
-                        />
-                        {errors.location && <p className={styles.error}>{errors.location.message}</p>}
+                    <div className={styles.fieldRow}>
+                        <div className={styles.field}>
+                            <label htmlFor="locationChoice" className={styles.label}>
+                                Lieu
+                            </label>
+                            <select
+                                id="locationChoice"
+                                value={locationChoice}
+                                onChange={onChooseLocation}
+                                className={`${styles.input} ${styles.select} ${
+                                    errors.location && locationChoice !== OTHER_LOCATION ? styles.inputError : ""
+                                }`}
+                            >
+                                {LOCATION_PRESETS.map((preset) => (
+                                    <option key={preset} value={preset}>
+                                        {preset}
+                                    </option>
+                                ))}
+                                <option value={OTHER_LOCATION}>Autre lieu…</option>
+                            </select>
+                        </div>
+                        {locationChoice === OTHER_LOCATION && (
+                            <div className={styles.field}>
+                                <label htmlFor="location" className={styles.label}>
+                                    Précisez le lieu
+                                </label>
+                                <input
+                                    id="location"
+                                    placeholder="Ex. Dakar — Yeumbeul, Thiès…"
+                                    maxLength={120}
+                                    className={`${styles.input} ${errors.location ? styles.inputError : ""}`}
+                                    {...locationField}
+                                    ref={(element) => {
+                                        locationRef(element);
+                                        otherLocationInput.current = element;
+                                    }}
+                                />
+                            </div>
+                        )}
                     </div>
+                    {errors.location && <p className={styles.error}>{errors.location.message}</p>}
                 </fieldset>
 
                 <fieldset className={styles.fieldset}>

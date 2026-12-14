@@ -27,7 +27,15 @@ function eventsJsonLd(events: EventItem[]) {
         "@context": "https://schema.org",
         "@type": "ItemList",
         itemListElement: dated.map((event, index) => {
-            const online = event.location.trim().toLowerCase() === "en ligne";
+            const place = event.location.trim();
+            const online = place.toLowerCase() === "en ligne";
+            // « En ligne et Dakar » : en ligne et sur place.
+            const mixed = !online && /en ligne/i.test(place);
+            const physicalPlace = place.replace(/en ligne( et)?/i, "").trim() || place;
+            const virtual = {
+                "@type": "VirtualLocation",
+                url: event.linkUrl ?? "https://afriaisolutions.com/evenements",
+            };
             return {
                 "@type": "ListItem",
                 position: index + 1,
@@ -39,10 +47,14 @@ function eventsJsonLd(events: EventItem[]) {
                     eventStatus: "https://schema.org/EventScheduled",
                     eventAttendanceMode: online
                         ? "https://schema.org/OnlineEventAttendanceMode"
-                        : "https://schema.org/OfflineEventAttendanceMode",
+                        : mixed
+                          ? "https://schema.org/MixedEventAttendanceMode"
+                          : "https://schema.org/OfflineEventAttendanceMode",
                     location: online
-                        ? { "@type": "VirtualLocation", url: event.linkUrl ?? "https://afriaisolutions.com/evenements" }
-                        : { "@type": "Place", name: event.location, address: event.location },
+                        ? virtual
+                        : mixed
+                          ? [virtual, { "@type": "Place", name: physicalPlace, address: physicalPlace }]
+                          : { "@type": "Place", name: place, address: place },
                     ...(event.imageUrl && { image: [event.imageUrl] }),
                     ...(event.linkUrl && { url: event.linkUrl }),
                     organizer: {
@@ -65,8 +77,11 @@ export default async function EvenementsPage() {
             <Header currentPage="events" />
             <main>
                 <EventsHero />
-                <EventsGrid upcoming={upcoming} past={past} />
-                <EventsCta />
+                {/* Fond gris très clair de la maquette, de la grille jusqu'au pied de page */}
+                <div className="bg-[#f9f9fb] lg:pt-24 pt-16 lg:pb-28 pb-20">
+                    <EventsGrid upcoming={upcoming} past={past} />
+                    <EventsCta />
+                </div>
             </main>
             <Footer currentPage="events" />
             <ScrollToTopButton />

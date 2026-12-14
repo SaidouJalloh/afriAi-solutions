@@ -1,60 +1,169 @@
-/* events-hero.module.scss */
+/* events-hero.module.scss
+ * Positions reprises de la maquette (1440 px de large) : l'horizontal suit
+ * la largeur d'écran (vw), le vertical suit la hauteur du hero (rem).
+ */
 
 .hero {
-    @apply relative bg-primary overflow-hidden;
-    @apply xl:pt-48 lg:pt-44 pt-36 pb-24;
+    @apply relative bg-primary overflow-hidden isolate;
+    @apply flex flex-col justify-center;
+    @apply lg:min-h-[54rem] sm:min-h-[36rem] min-h-[30rem] lg:pt-36 pt-28 pb-24;
 }
 
+/* --- Quadrillages discrets (coins haut-gauche et bas-droite) --- */
+.grid {
+    @apply absolute pointer-events-none -z-10;
+    background-image:
+        linear-gradient(to right, rgb(255 255 255 / 0.1) 1px, transparent 1px),
+        linear-gradient(to bottom, rgb(255 255 255 / 0.1) 1px, transparent 1px);
+    background-size: 3.6rem 3.6rem;
+}
+
+.gridTop {
+    top: 0;
+    left: 0;
+    width: 20rem;
+    height: 15rem;
+    mask-image: radial-gradient(circle at top left, #000 25%, transparent 75%);
+}
+
+.gridBottom {
+    right: 0;
+    bottom: 0;
+    width: 26rem;
+    height: 14rem;
+    background-position: right bottom;
+    mask-image: radial-gradient(circle at bottom right, #000 25%, transparent 75%);
+}
+
+/* --- Grand cercle photo à gauche, fondu dans le violet --- */
+.spotlight {
+    @apply absolute rounded-full overflow-hidden -z-10;
+    width: 130vw;
+    aspect-ratio: 1;
+    left: -55vw;
+    top: 4rem;
+    opacity: 0.55;
+
+    @media (min-width: 1025px) {
+        width: min(64vw, 60rem);
+        left: -3vw;
+        top: 12.5rem;
+        opacity: 1;
+    }
+}
+
+.spotlight::after {
+    content: "";
+    @apply absolute inset-0;
+    background: linear-gradient(
+        200deg,
+        oklch(var(--primary) / 0) 10%,
+        oklch(var(--primary) / 0.35) 38%,
+        oklch(var(--primary) / 0.92) 66%
+    );
+}
+
+/* Comme sur la maquette, la photo (plus large que le cercle) n'en couvre que
+ * le haut ; le bas du cercle se fond dans le violet. */
+.spotlightImage {
+    @apply absolute top-0 max-w-none h-auto;
+    left: -2.5%;
+    width: 137%;
+}
+
+/* --- Disque plus clair derrière les médaillons --- */
+.disc {
+    @apply absolute rounded-full -z-10 hidden lg:block;
+    width: 46vw;
+    aspect-ratio: 1;
+    left: 60vw;
+    top: 22rem;
+    background: rgb(255 255 255 / 0.07);
+}
+
+/* --- Médaillons à bordure pointillée --- */
+.medallion {
+    @apply absolute rounded-full hidden md:block -z-10;
+    padding: 0.5rem;
+    border: 2px dashed rgb(255 255 255 / 0.75);
+}
+
+.medallionTop {
+    width: clamp(9rem, 18vw, 16rem);
+    aspect-ratio: 1;
+    right: 22vw;
+    top: 7rem;
+
+    @media (min-width: 1025px) {
+        right: auto;
+        left: 61vw;
+        top: 11.5rem;
+    }
+}
+
+.medallionBottom {
+    width: clamp(12rem, 27.5vw, 25rem);
+    aspect-ratio: 1;
+    right: -2vw;
+    top: 15rem;
+
+    @media (min-width: 1025px) {
+        right: auto;
+        left: 73.5vw;
+        top: 23.5rem;
+    }
+}
+
+.medallionImage {
+    @apply object-cover rounded-full;
+    /* l'image remplit l'intérieur, sous la bordure pointillée */
+    inset: 0.5rem !important;
+    width: calc(100% - 1rem) !important;
+    height: calc(100% - 1rem) !important;
+}
+
+.medallionImageRight {
+    object-position: 78% center;
+}
+
+/* --- Texte --- */
 .content {
-    @apply xl:w-[80%] w-[90%] max-w-[90rem] mx-auto relative z-10 flex flex-col gap-4;
+    @apply xl:w-[80%] w-[90%] max-w-[90rem] mx-auto relative flex flex-col gap-6;
+    @apply lg:mt-24;
 }
 
 .title {
-    @apply text-primary-foreground font-semibold leading-snug lg:text-5xl text-3xl max-w-[40rem];
+    @apply font-poppins text-primary-foreground font-semibold leading-tight lg:text-[3.25rem] sm:text-5xl text-[2rem] max-w-[50rem];
+    text-shadow: 0 2px 24px oklch(var(--primary) / 0.6);
 }
 
 .breadcrumb {
-    @apply flex items-center gap-2 text-primary-foreground/80 text-sm font-medium;
+    @apply flex items-center gap-2.5 text-primary-foreground/80 lg:text-lg text-base;
 }
 
 .breadcrumbLink {
-    @apply hover:text-primary-foreground transition;
+    @apply hover:text-primary-foreground hover:underline underline-offset-4 transition;
+}
+
+.breadcrumbSeparator {
+    @apply text-primary-foreground/70;
 }
 
 .breadcrumbCurrent {
-    @apply text-primary-foreground;
+    @apply text-primary-foreground font-medium;
 }
 
-/* Cercles décoratifs */
-.circleTop {
-    @apply absolute z-0 hidden lg:block;
-    top: 5.5rem;
-    right: 16%;
-    width: 9rem;
-    height: 9rem;
-    border-radius: 9999px;
-    padding: 6px;
-    border: 2px dashed rgba(255, 255, 255, 0.6);
-}
-
-.circleBottom {
-    @apply absolute z-0 hidden lg:block;
-    top: 12rem;
-    right: 4%;
-    width: 12rem;
-    height: 12rem;
-    border-radius: 9999px;
-    padding: 6px;
-    border: 2px dashed rgba(255, 255, 255, 0.6);
-}
-
-.circleImage {
-    @apply object-cover w-full h-full rounded-full;
-}
-
+/* --- Flèche de défilement --- */
 .scrollDown {
-    @apply absolute left-1/2 -translate-x-1/2 bottom-6 z-10 text-primary-foreground/80 hover:text-primary-foreground transition;
+    @apply absolute left-1/2 -translate-x-1/2 bottom-7 text-primary-foreground/80 hover:text-primary-foreground transition;
+    @apply rounded-full p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground;
     animation: bounce 2s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .scrollDown {
+        animation: none;
+    }
 }
 
 @keyframes bounce {

@@ -1,13 +1,15 @@
-/* event-card.module.scss */
+/* event-card.module.scss
+ * Carte « ouverte » de la maquette : photo arrondie, texte posé sur le fond
+ * de la section, sans cadre.
+ */
 
 .card {
-    @apply flex flex-col h-full bg-card rounded-xl overflow-hidden shadow-white-card border border-border;
-    @apply transition-transform duration-300;
+    @apply flex flex-col h-full gap-4 rounded-[1.75rem];
 }
 
 .link {
-    @apply cursor-pointer hover:-translate-y-1 hover:shadow-violet-card;
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2;
+    @apply cursor-pointer;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4;
 }
 
 .past .image,
@@ -16,15 +18,24 @@
 }
 
 .imageWrapper {
-    @apply relative w-full aspect-[3/2] overflow-hidden bg-muted;
+    @apply relative w-full aspect-[3/2] overflow-hidden bg-muted rounded-[1.5rem];
+    @apply shadow-[0_10px_30px_-12px_rgb(37_28_140_/_0.35)];
 }
 
 .image {
-    @apply object-cover;
+    @apply object-cover transition-transform duration-500 ease-out;
+}
+
+.link:hover .image {
+    @apply scale-[1.04];
 }
 
 .placeholder {
-    @apply absolute inset-0 flex items-center justify-center;
+    @apply absolute inset-0 flex items-center justify-center transition-transform duration-500 ease-out;
+}
+
+.link:hover .placeholder {
+    @apply scale-[1.04];
 }
 
 .placeholder-evenement {
@@ -40,7 +51,7 @@
 }
 
 .badge {
-    @apply absolute top-3 right-3 z-10 bg-background/95 text-primary text-xs font-semibold py-1.5 px-3 rounded-md shadow-sm;
+    @apply absolute top-4 right-4 z-10 bg-white text-primary text-sm font-medium py-1.5 px-3.5 rounded-md shadow-sm;
 }
 
 .badgePast {
@@ -48,7 +59,7 @@
 }
 
 .content {
-    @apply flex flex-col flex-1 gap-2 p-4;
+    @apply flex flex-col flex-1 gap-2.5 px-1;
 }
 
 .meta {
@@ -56,24 +67,28 @@
 }
 
 .category {
-    @apply text-xs font-medium py-1 px-3 rounded-full border;
+    @apply text-xs font-medium py-1.5 px-4 rounded-full;
 }
 
 .evenement {
-    @apply text-primary bg-primary/10 border-primary/20;
+    @apply text-primary bg-primary/[0.09];
 }
 
 .formation {
-    @apply bg-afri-secondary/10 border-afri-secondary/30;
-    color: #1795ac;
+    @apply bg-afri-secondary/[0.14];
+    color: #1592a8;
 }
 
 .date {
-    @apply text-xs text-muted-foreground font-medium;
+    @apply text-xs text-foreground/70 font-medium;
 }
 
 .title {
-    @apply font-poppins font-semibold text-base text-foreground leading-snug;
+    @apply font-poppins font-medium lg:text-xl text-lg text-foreground leading-snug;
+}
+
+.link:hover .title {
+    @apply text-primary;
 }
 
 .description {

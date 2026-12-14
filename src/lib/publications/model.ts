@@ -60,6 +60,14 @@ export const DEFAULT_LINK_LABEL: Record<PublicationKind, string> = {
     formation: "Voir la formation",
 };
 
+/** Lieux proposés dans la liste de l'admin ; « Autre lieu… » permet d'en saisir un autre. */
+export const LOCATION_PRESETS = ["En ligne", "Dakar", "En ligne et Dakar"] as const;
+export const DEFAULT_LOCATION = LOCATION_PRESETS[0];
+
+export function isPresetLocation(value: string): boolean {
+    return (LOCATION_PRESETS as readonly string[]).includes(value);
+}
+
 export const STATUS_LABEL: Record<EventStatus, string | null> = {
     "a-venir": "À venir",
     "en-cours": "En cours",
