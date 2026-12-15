@@ -12,8 +12,29 @@ export const SUPABASE_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISH
 export const VITRINE_SCHEMA = "vitrine";
 export const MEDIA_BUCKET = "vitrine-medias";
 
+/**
+ * Problème de configuration à signaler, ou null si tout va bien. Ne renvoie
+ * jamais la valeur reçue : une clé collée par erreur finirait dans les logs.
+ */
+export function supabaseConfigProblem(): string | null {
+    if (SUPABASE_URL === "") return "NEXT_PUBLIC_SUPABASE_URL est absente.";
+    if (!isHttpsUrl(SUPABASE_URL)) {
+        return "NEXT_PUBLIC_SUPABASE_URL n'est pas une adresse https:// (attendu : https://<projet>.supabase.co).";
+    }
+    if (SUPABASE_PUBLISHABLE_KEY === "") return "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY est absente.";
+    return null;
+}
+
 export function isSupabaseConfigured() {
-    return SUPABASE_URL !== "" && SUPABASE_PUBLISHABLE_KEY !== "";
+    return supabaseConfigProblem() === null;
+}
+
+function isHttpsUrl(value: string) {
+    try {
+        return new URL(value).protocol === "https:";
+    } catch {
+        return false;
+    }
 }
 
 /** URL publique d'une image du bucket, à partir de son chemin en base. */

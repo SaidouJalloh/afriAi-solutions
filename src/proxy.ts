@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, VITRINE_SCHEMA } from "@/lib/supabase/config";
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, VITRINE_SCHEMA, supabaseConfigProblem } from "@/lib/supabase/config";
 
 const LOGIN = "/admin/connexion";
 const PASSWORD = "/admin/mot-de-passe";
@@ -17,6 +17,41 @@ const HOME = "/admin";
  * garantie finale.
  */
 export async function proxy(request: NextRequest) {
+    // Configuration absente ou invalide : page claire plutôt qu'une erreur 500.
+    const configProblem = supabaseConfigProblem();
+    if (configProblem) {
+        console.error(`[admin] Supabase non configuré : ${configProblem}`);
+        return unavailable();
+    }
+
+    try {
+        return await route(request);
+    } catch (error) {
+        // Supabase injoignable ou réponse inattendue : on ne laisse pas passer
+        // (les pages revérifient de toute façon), on affiche la même page.
+        console.error("[admin] Échec du contrôle d'accès :", error);
+        return unavailable();
+    }
+}
+
+function unavailable() {
+    const html = `<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Admin indisponible | AfriAI Solutions</title></head>
+<body style="font-family:system-ui,sans-serif;max-width:32rem;margin:15vh auto;padding:0 1.5rem;color:#1f1f2e;line-height:1.6">
+<h1 style="font-size:1.5rem;color:#251c8c">Admin momentanément indisponible</h1>
+<p>L'espace d'administration ne peut pas joindre sa base de données. Réessayez dans quelques minutes.</p>
+<p>Si le problème persiste, vérifiez les variables d'environnement Supabase du déploiement et consultez ses journaux.</p>
+<p><a href="/" style="color:#251c8c">← Retour au site</a></p>
+</body>
+</html>`;
+    return new NextResponse(html, {
+        status: 503,
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "120" },
+    });
+}
+
+async function route(request: NextRequest) {
     let response = NextResponse.next({ request });
 
     const supabase = createServerClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
