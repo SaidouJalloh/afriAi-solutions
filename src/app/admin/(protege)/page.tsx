@@ -24,11 +24,11 @@ export default async function AdminPublicationsPage({
     const { supabase } = await requireStaff();
     const { data, error } = await supabase
         .from("publications")
-        .select(PUBLICATION_COLUMNS)
+        .select(`${PUBLICATION_COLUMNS}, publication_medias(id)`)
         .order("starts_at", { ascending: false, nullsFirst: true })
         .order("created_at", { ascending: false });
 
-    const rows = (data ?? []) as PublicationRow[];
+    const rows = (data ?? []) as (PublicationRow & { publication_medias: { id: string }[] })[];
     const now = new Date();
     const published = rows.filter((r) => r.is_published).length;
     const featured = rows.filter((r) => r.is_published && r.is_featured).length;
@@ -105,6 +105,12 @@ export default async function AdminPublicationsPage({
                                                 {KIND_LABEL[row.kind]}
                                             </span>
                                             <span>{row.location}</span>
+                                            {row.publication_medias.length > 0 && (
+                                                <span>
+                                                    · {row.publication_medias.length} photo
+                                                    {row.publication_medias.length > 1 ? "s" : ""}
+                                                </span>
+                                            )}
                                         </div>
                                     </div>
 

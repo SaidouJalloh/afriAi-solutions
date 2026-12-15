@@ -3,7 +3,12 @@
 // contraintes de la table).
 
 import { z } from "zod";
-import { LOCATION_PRESETS } from "@/lib/publications/model";
+import {
+    CAPTION_MAX_LENGTH,
+    GALLERY_MAX_PHOTOS,
+    LOCATION_PRESETS,
+    RECAP_MAX_LENGTH,
+} from "@/lib/publications/model";
 
 const localDateTime = z
     .string()
@@ -33,6 +38,13 @@ export const publicationFormSchema = z
         location: z.enum(LOCATION_PRESETS, { error: "Choisissez « En ligne » ou « Présentiel »." }),
         isPublished: z.boolean(),
         isFeatured: z.boolean(),
+        // Après l'événement (ignorés pour une formation).
+        participation: z.enum(["", "organisateur", "intervenant", "participant", "partenaire"]),
+        recap: z
+            .string()
+            .trim()
+            .max(RECAP_MAX_LENGTH, `Le compte rendu ne doit pas dépasser ${RECAP_MAX_LENGTH} caractères.`)
+            .refine((v) => v === "" || v.length >= 10, "Le compte rendu doit faire au moins 10 caractères."),
     })
     .superRefine((value, ctx) => {
         if (value.kind === "formation" && !value.linkUrl) {
@@ -59,16 +71,32 @@ export const publicationFormSchema = z
 
 export type PublicationFormValues = z.infer<typeof publicationFormSchema>;
 
-/** Chemin d'une image déposée par l'admin dans le bucket. */
-export const imagePathSchema = z
-    .string()
-    .regex(/^publications\/[a-zA-Z0-9-]+\.(webp|jpe?g|png)$/, "Chemin d’image invalide.")
-    .nullable();
+/** Chemin d'une image déposée par l'équipe dans le bucket. */
+const mediaPath = z.string().regex(/^publications\/[a-zA-Z0-9-]+\.(webp|jpe?g|png)$/, "Chemin d’image invalide.");
+
+export const imagePathSchema = mediaPath.nullable();
+
+/** Galerie dans l'ordre d'affichage. */
+export const gallerySchema = z
+    .array(
+        z.object({
+            path: mediaPath,
+            legende: z
+                .string()
+                .trim()
+                .max(CAPTION_MAX_LENGTH, `Légende : ${CAPTION_MAX_LENGTH} caractères maximum.`),
+        }),
+    )
+    .max(GALLERY_MAX_PHOTOS, `${GALLERY_MAX_PHOTOS} photos maximum par événement.`)
+    .refine((items) => new Set(items.map((i) => i.path)).size === items.length, "Photo en double dans la galerie.");
+
+export type GalleryInput = z.infer<typeof gallerySchema>;
 
 export const savePublicationSchema = z.object({
     id: z.uuid().optional(),
     values: publicationFormSchema,
     imagePath: imagePathSchema,
+    gallery: gallerySchema,
 });
 
 export type SavePublicationInput = z.infer<typeof savePublicationSchema>;

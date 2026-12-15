@@ -16,15 +16,20 @@ import {
     DEFAULT_LINK_LABEL,
     DEFAULT_LOCATION,
     LOCATION_PRESETS,
+    PARTICIPATIONS,
+    RECAP_MAX_LENGTH,
     isPresetLocation,
     isoToLocalInput,
     localInputToIso,
+    statusOf,
     toEventItem,
+    type MediaRow,
     type PublicationKind,
     type PublicationRow,
 } from "@/lib/publications/model";
 import { publicationFormSchema, type PublicationFormValues } from "@/lib/publications/schema";
 import { ACCEPTED_IMAGE_TYPES, prepareImage, type PreparedImage } from "@/lib/publications/resize-image";
+import GalleryEditor, { type GalleryItem } from "@/app/admin/(protege)/gallery-editor";
 
 type ImageState =
     | { kind: "none" }
@@ -50,10 +55,61 @@ function defaultsFrom(publication?: PublicationRow): PublicationFormValues {
         location: (publication?.location ?? DEFAULT_LOCATION) as PublicationFormValues["location"],
         isPublished: publication?.is_published ?? false,
         isFeatured: publication?.is_featured ?? false,
+        participation: publication?.participation ?? "",
+        recap: publication?.recap ?? "",
     };
 }
 
-export default function PublicationForm({ publication }: { publication?: PublicationRow }) {
+const UPLOAD_CONCURRENCY = 3;
+
+/** Envoie des fichiers dans le bucket, 3 à la fois. Renvoie les chemins, dans l'ordre. */
+async function uploadAll(
+    blobs: PreparedImage[],
+    onProgress: (done: number) => void,
+): Promise<{ paths: string[] } | { error: string; uploaded: string[] }> {
+    const supabase = createBrowserSupabase();
+    const paths: string[] = new Array(blobs.length);
+    const uploaded: string[] = [];
+    let next = 0;
+    let done = 0;
+    let failure: string | null = null;
+
+    async function worker() {
+        while (failure === null && next < blobs.length) {
+            const index = next++;
+            const prepared = blobs[index];
+            const path = `publications/${crypto.randomUUID()}.${prepared.extension}`;
+            const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, prepared.blob, {
+                contentType: prepared.blob.type,
+                cacheControl: "31536000",
+                upsert: false,
+            });
+            if (error) {
+                failure = error.message;
+                return;
+            }
+            uploaded.push(path);
+            paths[index] = path;
+            onProgress(++done);
+        }
+    }
+
+    await Promise.all(Array.from({ length: Math.min(UPLOAD_CONCURRENCY, blobs.length) }, worker));
+    return failure === null ? { paths } : { error: failure, uploaded };
+}
+
+async function removeUploaded(paths: string[]) {
+    if (paths.length === 0) return;
+    await createBrowserSupabase().storage.from(MEDIA_BUCKET).remove(paths);
+}
+
+export default function PublicationForm({
+    publication,
+    medias = [],
+}: {
+    publication?: PublicationRow;
+    medias?: MediaRow[];
+}) {
     const router = useRouter();
     const fileInput = useRef<HTMLInputElement>(null);
     const [image, setImage] = useState<ImageState>(() =>
@@ -62,6 +118,16 @@ export default function PublicationForm({ publication }: { publication?: Publica
             : { kind: "none" },
     );
     const [preparing, setPreparing] = useState(false);
+    const [gallery, setGallery] = useState<GalleryItem[]>(() =>
+        medias.map((media) => ({
+            key: media.id,
+            kind: "existing" as const,
+            path: media.path,
+            url: mediaPublicUrl(media.path),
+            legende: media.legende ?? "",
+        })),
+    );
+    const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number } | null>(null);
     // Lieu saisi librement avant la liste fermée : affiché pour ne pas le
     // perdre de vue, mais refusé à l'enregistrement.
     const legacyLocation =
@@ -102,11 +168,14 @@ export default function PublicationForm({ publication }: { publication?: Publica
                     ends_at: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(values.endsAt) ? localInputToIso(values.endsAt) : null,
                     location: values.location || DEFAULT_LOCATION,
                     is_featured: values.isFeatured,
+                    slug: publication?.slug ?? "apercu",
+                    participation: values.participation || null,
                     imageUrl: image.kind === "none" ? null : image.url,
+                    photoCount: values.kind === "evenement" ? gallery.length : 0,
                 },
                 new Date(),
             ),
-        [values, image, publication?.id],
+        [values, image, gallery.length, publication?.id, publication?.slug],
     );
 
     async function onPickImage(event: React.ChangeEvent<HTMLInputElement>) {
@@ -125,28 +194,53 @@ export default function PublicationForm({ publication }: { publication?: Publica
     }
 
     async function onSubmit(formValues: PublicationFormValues) {
-        const supabase = createBrowserSupabase();
-        let uploadedPath: string | null = null;
-        let imagePath: string | null = image.kind === "existing" ? image.path : null;
+        const isEvent = formValues.kind === "evenement";
+        const coverBlob = image.kind === "new" ? [image.prepared] : [];
+        const newPhotos = isEvent ? gallery.filter((item) => item.kind === "new") : [];
+        const blobs = [...coverBlob, ...newPhotos.map((item) => item.prepared)];
 
-        if (image.kind === "new") {
-            uploadedPath = `publications/${crypto.randomUUID()}.${image.prepared.extension}`;
-            const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(uploadedPath, image.prepared.blob, {
-                contentType: image.prepared.blob.type,
-                cacheControl: "31536000",
-                upsert: false,
-            });
-            if (error) {
-                toast.error(`Envoi de la photo impossible : ${error.message}`);
+        // 1. Envoi des fichiers nouveaux (couverture puis galerie).
+        let paths: string[] = [];
+        if (blobs.length > 0) {
+            setUploadProgress({ done: 0, total: blobs.length });
+            const result = await uploadAll(blobs, (done) => setUploadProgress({ done, total: blobs.length }));
+            setUploadProgress(null);
+            if ("error" in result) {
+                await removeUploaded(result.uploaded);
+                toast.error(`Envoi des photos impossible : ${result.error}`);
                 return;
             }
-            imagePath = uploadedPath;
+            paths = result.paths;
         }
 
-        const result = await savePublication({ id: publication?.id, values: formValues, imagePath });
+        const coverPath = coverBlob.length ? paths[0] : image.kind === "existing" ? image.path : null;
+        const galleryPaths = paths.slice(coverBlob.length);
+        const newPathByKey = new Map(newPhotos.map((item, index) => [item.key, galleryPaths[index]]));
+        const galleryInput = isEvent
+            ? gallery.map((item) => ({
+                  path: item.kind === "existing" ? item.path : newPathByKey.get(item.key)!,
+                  legende: item.legende.trim(),
+              }))
+            : [];
+
+        // 2. Enregistrement (la galerie suit l'ordre affiché).
+        const result = await savePublication({
+            id: publication?.id,
+            values: formValues,
+            imagePath: coverPath,
+            gallery: galleryInput,
+        });
 
         if (!result.ok) {
-            if (uploadedPath) await supabase.storage.from(MEDIA_BUCKET).remove([uploadedPath]);
+            if (result.savedId) {
+                // Publication enregistrée, galerie non : seules les photos de galerie sont orphelines.
+                await removeUploaded(galleryPaths);
+                toast.error(result.error);
+                router.push(`/admin/${result.savedId}`);
+                router.refresh();
+                return;
+            }
+            await removeUploaded(paths);
             toast.error(result.error);
             return;
         }
@@ -157,7 +251,13 @@ export default function PublicationForm({ publication }: { publication?: Publica
     }
 
     const descriptionLength = values.description?.trim().length ?? 0;
+    const recapLength = values.recap?.trim().length ?? 0;
     const busy = isSubmitting || preparing;
+    const isEvent = values.kind === "evenement";
+    const isPast =
+        isEvent &&
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(values.startsAt) &&
+        statusOf(localInputToIso(values.startsAt), localInputToIso(values.endsAt), new Date()) === "passe";
 
     return (
         <div className={styles.formLayout}>
@@ -259,18 +359,20 @@ export default function PublicationForm({ publication }: { publication?: Publica
                 </fieldset>
 
                 <fieldset className={styles.fieldset}>
-                    <legend className={styles.legend}>Lien</legend>
+                    <legend className={styles.legend}>{isEvent ? "Inscription" : "Lien"}</legend>
                     <div className={styles.fieldRow}>
                         <div className={styles.field}>
                             <label htmlFor="linkUrl" className={styles.label}>
-                                Adresse du lien{" "}
-                                {values.kind === "evenement" && <span className={styles.optional}>(facultatif)</span>}
+                                {isEvent ? "Lien du formulaire d’inscription" : "Adresse du lien"}{" "}
+                                {isEvent && <span className={styles.optional}>(facultatif)</span>}
                             </label>
                             <input
                                 id="linkUrl"
                                 type="url"
                                 inputMode="url"
-                                placeholder="https://academy.afriai.solutions/formations/…"
+                                placeholder={
+                                    isEvent ? "https://forms.gle/… ou autre formulaire" : "https://academy.afriai.solutions/formations/…"
+                                }
                                 className={`${styles.input} ${errors.linkUrl ? styles.inputError : ""}`}
                                 {...register("linkUrl")}
                             />
@@ -354,6 +456,61 @@ export default function PublicationForm({ publication }: { publication?: Publica
                     </div>
                 </fieldset>
 
+                {isEvent && (
+                    <fieldset className={`${styles.fieldset} ${isPast ? styles.fieldsetHighlight : ""}`}>
+                        <legend className={styles.legend}>Après l’événement</legend>
+                        <p className={styles.hint}>
+                            <span>
+                                {isPast
+                                    ? "L’événement est passé : ajoutez le compte rendu et les photos pour montrer la participation d’AfriAI."
+                                    : "À compléter une fois l’événement terminé. Les photos s’affichent sur la page de l’événement."}
+                            </span>
+                        </p>
+
+                        <div className={styles.fieldRow}>
+                            <div className={styles.field}>
+                                <label htmlFor="participation" className={styles.label}>
+                                    Rôle d’AfriAI <span className={styles.optional}>(facultatif)</span>
+                                </label>
+                                <select
+                                    id="participation"
+                                    className={`${styles.input} ${styles.select}`}
+                                    {...register("participation")}
+                                >
+                                    <option value="">Non précisé</option>
+                                    {PARTICIPATIONS.map((option) => (
+                                        <option key={option.value} value={option.value}>
+                                            {option.label}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        </div>
+
+                        <div className={styles.field}>
+                            <label htmlFor="recap" className={styles.label}>
+                                Compte rendu <span className={styles.optional}>(facultatif)</span>
+                            </label>
+                            <textarea
+                                id="recap"
+                                rows={6}
+                                placeholder="Ce qu’AfriAI y a présenté, les temps forts, les chiffres…"
+                                className={`${styles.input} ${styles.textarea} ${errors.recap ? styles.inputError : ""}`}
+                                {...register("recap")}
+                            />
+                            <p className={styles.hint}>
+                                <span>Une ligne vide sépare deux paragraphes.</span>
+                                <span className={recapLength > RECAP_MAX_LENGTH ? styles.counterOver : ""}>
+                                    {recapLength}/{RECAP_MAX_LENGTH}
+                                </span>
+                            </p>
+                            {errors.recap && <p className={styles.error}>{errors.recap.message}</p>}
+                        </div>
+
+                        <GalleryEditor items={gallery} onChange={setGallery} disabled={isSubmitting} />
+                    </fieldset>
+                )}
+
                 <fieldset className={styles.fieldset}>
                     <legend className={styles.legend}>Diffusion</legend>
                     <label className={styles.checkbox}>
@@ -379,14 +536,20 @@ export default function PublicationForm({ publication }: { publication?: Publica
                         Annuler
                     </Link>
                     <button type="submit" className={styles.primaryButton} disabled={busy}>
-                        {isSubmitting ? "Enregistrement…" : publication ? "Enregistrer" : "Créer la publication"}
+                        {uploadProgress
+                            ? `Envoi des photos ${uploadProgress.done}/${uploadProgress.total}…`
+                            : isSubmitting
+                              ? "Enregistrement…"
+                              : publication
+                                ? "Enregistrer"
+                                : "Créer la publication"}
                     </button>
                 </div>
             </form>
 
             <aside className={styles.previewColumn} aria-label="Aperçu de la carte">
                 <span className={styles.previewLabel}>Aperçu sur le site</span>
-                <EventCard event={previewItem} />
+                <EventCard event={previewItem} preview />
             </aside>
         </div>
     );

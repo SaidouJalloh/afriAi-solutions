@@ -1,0 +1,141 @@
+/* event-detail.module.scss — page /evenements/[slug] */
+
+.container {
+    @apply xl:w-[80%] w-[90%] max-w-[90rem] mx-auto;
+}
+
+/* ─── Bandeau (sous l'en-tête flottant) ─────────────────────────── */
+
+.top {
+    @apply relative bg-primary text-primary-foreground overflow-hidden isolate;
+    @apply lg:pt-44 pt-28 lg:pb-16 pb-12;
+}
+
+.top::before {
+    content: "";
+    @apply absolute -z-10 rounded-full;
+    width: 40rem;
+    aspect-ratio: 1;
+    right: -12rem;
+    top: -6rem;
+    background: rgb(255 255 255 / 0.06);
+}
+
+.breadcrumb {
+    @apply flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-primary-foreground/80;
+
+    a {
+        @apply hover:text-primary-foreground hover:underline underline-offset-4;
+    }
+}
+
+.breadcrumbCurrent {
+    @apply text-primary-foreground font-medium line-clamp-1 max-w-[24rem];
+}
+
+.chips {
+    @apply flex flex-wrap gap-2 mt-6;
+}
+
+.chip {
+    @apply text-xs font-medium py-1.5 px-3.5 rounded-full bg-white/10 text-primary-foreground;
+}
+
+.chipAccent {
+    @apply bg-white text-primary;
+}
+
+.title {
+    @apply font-poppins font-semibold leading-tight lg:text-5xl sm:text-4xl text-3xl mt-4 max-w-4xl;
+}
+
+.meta {
+    @apply flex flex-wrap gap-x-8 gap-y-2 mt-6 text-primary-foreground/90;
+}
+
+.metaItem {
+    @apply flex items-center gap-2;
+}
+
+.metaIcon {
+    @apply w-5 h-5 shrink-0 opacity-80;
+}
+
+/* ─── Corps ──────────────────────────────────────────────────────── */
+
+.body {
+    @apply bg-[#f9f9fb] lg:py-20 py-12;
+}
+
+.layout {
+    @apply grid gap-12 items-start;
+
+    @media (min-width: 1025px) {
+        grid-template-columns: minmax(0, 1fr) 20rem;
+    }
+}
+
+.article {
+    @apply flex flex-col gap-10 min-w-0;
+}
+
+.cover {
+    @apply relative w-full aspect-[16/9] overflow-hidden rounded-[1.5rem] bg-muted;
+    @apply shadow-[0_10px_30px_-12px_rgb(37_28_140_/_0.35)];
+}
+
+.coverImage {
+    @apply object-cover;
+}
+
+.lead {
+    @apply font-poppins text-lg lg:text-xl text-foreground leading-relaxed;
+}
+
+.section {
+    @apply flex flex-col gap-4;
+}
+
+.sectionTitle {
+    @apply font-poppins font-semibold text-2xl text-foreground;
+}
+
+.sectionCount {
+    @apply text-muted-foreground font-normal text-lg;
+}
+
+.paragraph {
+    @apply text-base text-foreground/80 leading-relaxed;
+}
+
+/* ─── Colonne latérale ───────────────────────────────────────────── */
+
+.aside {
+    @apply flex flex-col gap-5 lg:sticky lg:top-8;
+}
+
+.card {
+    @apply flex flex-col gap-3 rounded-2xl bg-white border border-border p-6 shadow-white-card;
+}
+
+.cardTitle {
+    @apply font-poppins font-semibold text-lg;
+}
+
+.cardButton {
+    @apply inline-flex items-center justify-center bg-primary text-primary-foreground font-semibold py-3 px-6 rounded-md shadow-sm;
+    @apply hover:bg-[#1B1464] transition;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2;
+}
+
+.cardHint {
+    @apply text-xs text-muted-foreground;
+}
+
+.backLink {
+    @apply text-sm font-semibold text-primary hover:underline underline-offset-4;
+}
+
+.ctaWrapper {
+    @apply bg-[#f9f9fb] pb-20;
+}

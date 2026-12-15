@@ -428,3 +428,49 @@
 .credentialsText {
     @apply whitespace-pre-wrap break-words rounded-md bg-white border border-border p-3 text-xs leading-relaxed font-mono select-all;
 }
+
+/* ─── Après l'événement : galerie ──────────────────────────────────── */
+
+.fieldsetHighlight {
+    @apply rounded-lg border border-primary/20 bg-primary/[0.03] p-4;
+}
+
+.dropZone {
+    @apply flex flex-wrap items-center gap-3 rounded-lg border-2 border-dashed border-border bg-white p-4 text-xs text-muted-foreground transition;
+}
+
+.dropZoneActive {
+    @apply border-primary bg-primary/5;
+}
+
+.galleryList {
+    @apply flex flex-col gap-3;
+}
+
+.galleryItem {
+    @apply flex gap-3 items-start rounded-lg border border-border bg-white p-2.5;
+}
+
+.galleryThumb {
+    @apply relative shrink-0 w-24 h-16 rounded-md overflow-hidden bg-muted;
+
+    img {
+        @apply object-cover;
+    }
+}
+
+.galleryIndex {
+    @apply absolute top-1 left-1 bg-black/60 text-white text-[10px] font-semibold rounded px-1.5 py-0.5;
+}
+
+.galleryFields {
+    @apply flex-1 min-w-0 flex flex-col gap-2;
+}
+
+.galleryButtons {
+    @apply flex flex-wrap items-center gap-2;
+}
+
+.galleryNew {
+    @apply text-[11px] font-medium text-amber-700;
+}

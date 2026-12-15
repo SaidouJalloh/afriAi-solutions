@@ -9,6 +9,36 @@ import { mediaPublicUrl } from "@/lib/supabase/config";
 
 export type PublicationKind = "evenement" | "formation";
 
+/** Rôle d'AfriAI dans un événement, y compris extérieur. */
+export type Participation = "organisateur" | "intervenant" | "participant" | "partenaire";
+
+export const PARTICIPATIONS: { value: Participation; label: string; badge: string }[] = [
+    { value: "organisateur", label: "Organisateur", badge: "Organisé par AfriAI" },
+    { value: "intervenant", label: "Intervenant", badge: "Intervention d’AfriAI" },
+    { value: "participant", label: "Participant", badge: "Participation d’AfriAI" },
+    { value: "partenaire", label: "Partenaire", badge: "Partenaire : AfriAI" },
+];
+
+export const PARTICIPATION_BADGE = Object.fromEntries(PARTICIPATIONS.map((p) => [p.value, p.badge])) as Record<
+    Participation,
+    string
+>;
+
+/** Galerie : nombre maximal de photos par événement, longueur des légendes. */
+export const GALLERY_MAX_PHOTOS = 20;
+export const CAPTION_MAX_LENGTH = 140;
+export const RECAP_MAX_LENGTH = 2000;
+
+/** Ligne de la table `vitrine.publication_medias`. */
+export type MediaRow = {
+    id: string;
+    path: string;
+    legende: string | null;
+    position: number;
+};
+
+export const MEDIA_COLUMNS = "id, path, legende, position";
+
 /** Ligne de la table `vitrine.publications`. */
 export type PublicationRow = {
     id: string;
@@ -18,6 +48,9 @@ export type PublicationRow = {
     link_url: string | null;
     link_label: string | null;
     image_path: string | null;
+    slug: string;
+    recap: string | null;
+    participation: Participation | null;
     starts_at: string | null;
     ends_at: string | null;
     location: string;
@@ -29,7 +62,7 @@ export type PublicationRow = {
 };
 
 export const PUBLICATION_COLUMNS =
-    "id, kind, title, description, link_url, link_label, image_path, starts_at, ends_at, location, is_published, is_featured, published_at, created_at, updated_at";
+    "id, kind, title, description, link_url, link_label, image_path, slug, recap, participation, starts_at, ends_at, location, is_published, is_featured, published_at, created_at, updated_at";
 
 /** « permanent » : formation sans date (accès libre, à son rythme). */
 export type EventStatus = "a-venir" | "en-cours" | "passe" | "permanent";
@@ -48,6 +81,17 @@ export type EventItem = {
     linkLabel: string;
     isFeatured: boolean;
     status: EventStatus;
+    slug: string;
+    participation: Participation | null;
+    photoCount: number;
+    /**
+     * Destination de la carte : page détail pour un événement, lien externe
+     * pour une formation (null si aucun).
+     */
+    href: string | null;
+    external: boolean;
+    /** Texte d'appel en pied de carte (null : pas d'appel). */
+    cta: string | null;
 };
 
 export const KIND_LABEL: Record<PublicationKind, string> = {
@@ -99,6 +143,23 @@ export function formatEventDate(iso: string): string {
     return `${day} · ${time}`;
 }
 
+/** « 10 h » ou « 10 h 30 ». */
+function formatTime(iso: string): string {
+    const parts = Object.fromEntries(dateParts.formatToParts(new Date(iso)).map((p) => [p.type, p.value]));
+    return parts.minute === "00" ? `${Number(parts.hour)} h` : `${Number(parts.hour)} h ${parts.minute}`;
+}
+
+/**
+ * Plage d'un événement : « Ven, 20 nov. 2026 · 9 h – 17 h » le même jour,
+ * « Ven, 20 nov. 2026 · 9 h → Sam, 21 nov. 2026 · 18 h » sinon.
+ */
+export function formatEventRange(startsAt: string, endsAt: string | null): string {
+    const start = formatEventDate(startsAt);
+    if (!endsAt) return start;
+    const sameDay = new Date(startsAt).toISOString().slice(0, 10) === new Date(endsAt).toISOString().slice(0, 10);
+    return sameDay ? `${start} – ${formatTime(endsAt)}` : `${start} → ${formatEventDate(endsAt)}`;
+}
+
 /** Fin de journée UTC (= Dakar) : un événement sans heure de fin dure jusqu'au soir. */
 function endOfDay(date: Date) {
     const end = new Date(date);
@@ -117,10 +178,38 @@ export function statusOf(startsAt: string | null, endsAt: string | null, now: Da
 
 export type EventItemSource = Pick<
     PublicationRow,
-    "id" | "kind" | "title" | "description" | "link_url" | "link_label" | "starts_at" | "ends_at" | "location" | "is_featured"
-> & { imageUrl: string | null };
+    | "id"
+    | "kind"
+    | "title"
+    | "description"
+    | "link_url"
+    | "link_label"
+    | "starts_at"
+    | "ends_at"
+    | "location"
+    | "is_featured"
+    | "slug"
+    | "participation"
+> & { imageUrl: string | null; photoCount: number };
+
+export function eventPath(slug: string) {
+    return `/evenements/${slug}`;
+}
+
+function photosLabel(count: number) {
+    return count === 1 ? "Voir la photo" : `Voir les ${count} photos`;
+}
 
 export function toEventItem(source: EventItemSource, now: Date): EventItem {
+    const status = statusOf(source.starts_at, source.ends_at, now);
+    const linkLabel = source.link_label || DEFAULT_LINK_LABEL[source.kind];
+    const isEvent = source.kind === "evenement";
+
+    let cta: string | null;
+    if (!isEvent) cta = source.link_url ? linkLabel : null;
+    else if (status === "passe") cta = source.photoCount > 0 ? photosLabel(source.photoCount) : "Voir le détail";
+    else cta = source.link_url ? linkLabel : "Voir le détail";
+
     return {
         id: source.id,
         category: source.kind,
@@ -131,14 +220,31 @@ export function toEventItem(source: EventItemSource, now: Date): EventItem {
         location: source.location,
         imageUrl: source.imageUrl,
         linkUrl: source.link_url,
-        linkLabel: source.link_label || DEFAULT_LINK_LABEL[source.kind],
+        linkLabel,
         isFeatured: source.is_featured,
-        status: statusOf(source.starts_at, source.ends_at, now),
+        status,
+        slug: source.slug,
+        participation: isEvent ? source.participation : null,
+        photoCount: source.photoCount,
+        href: isEvent ? eventPath(source.slug) : source.link_url,
+        external: !isEvent,
+        cta,
     };
 }
 
-export function rowToEventItem(row: PublicationRow, now: Date): EventItem {
-    return toEventItem({ ...row, imageUrl: row.image_path ? mediaPublicUrl(row.image_path) : null }, now);
+export function rowToEventItem(row: PublicationRow & { photoCount?: number }, now: Date): EventItem {
+    return toEventItem(
+        { ...row, imageUrl: row.image_path ? mediaPublicUrl(row.image_path) : null, photoCount: row.photoCount ?? 0 },
+        now,
+    );
+}
+
+/** Paragraphes d'un texte saisi (séparés par une ligne vide). */
+export function paragraphs(text: string | null): string[] {
+    return (text ?? "")
+        .split(/\n\s*\n/)
+        .map((p) => p.trim())
+        .filter(Boolean);
 }
 
 /** Prochains rendez-vous d'abord ; les formations sans date ferment la marche. */

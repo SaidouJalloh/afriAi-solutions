@@ -9,9 +9,10 @@ import { createSessionClient } from "@/lib/supabase/server";
 import { createServiceClient, isServiceConfigured } from "@/lib/supabase/service";
 import { MEDIA_BUCKET } from "@/lib/supabase/config";
 import { localInputToIso } from "@/lib/publications/model";
-import { savePublicationSchema, type SavePublicationInput } from "@/lib/publications/schema";
+import { savePublicationSchema, type GalleryInput, type SavePublicationInput } from "@/lib/publications/schema";
 
-export type ActionResult = { ok: true; id?: string } | { ok: false; error: string };
+/** `savedId` : la publication est enregistrée malgré l'erreur (la galerie seule a échoué). */
+export type ActionResult = { ok: true; id?: string } | { ok: false; error: string; savedId?: string };
 
 const SESSION_EXPIRED = "Session expirée ou accès refusé. Reconnectez-vous.";
 const NOT_STAFF: ActionResult = { ok: false, error: SESSION_EXPIRED };
@@ -19,6 +20,7 @@ const NOT_STAFF: ActionResult = { ok: false, error: SESSION_EXPIRED };
 /** Les pages publiques se régénèrent dès qu'une publication change. */
 function revalidatePublicPages() {
     revalidatePath("/evenements");
+    revalidatePath("/evenements/[slug]", "page");
     revalidatePath("/");
     revalidatePath("/admin");
 }
@@ -104,10 +106,65 @@ export async function signOut() {
 
 // ─── Publications ───────────────────────────────────────────────────────
 
-async function removeImage(supabase: Awaited<ReturnType<typeof createSessionClient>>, path: string | null) {
-    if (!path) return;
-    const { error } = await supabase.storage.from(MEDIA_BUCKET).remove([path]);
-    if (error) console.error("[admin] Suppression d’image impossible :", path, error.message);
+type SessionClient = Awaited<ReturnType<typeof createSessionClient>>;
+
+async function removeImages(supabase: SessionClient, paths: (string | null | undefined)[]) {
+    const list = paths.filter((p): p is string => Boolean(p));
+    if (list.length === 0) return;
+    const { error } = await supabase.storage.from(MEDIA_BUCKET).remove(list);
+    if (error) console.error("[admin] Suppression d’images impossible :", list, error.message);
+}
+
+/**
+ * Aligne la galerie d'une publication sur la liste reçue (ordre = position) :
+ * ajoute les nouvelles photos, met à jour ordre et légendes, retire les
+ * autres. Renvoie les chemins retirés, à effacer du stockage.
+ */
+async function syncGallery(
+    supabase: SessionClient,
+    publicationId: string,
+    gallery: GalleryInput,
+): Promise<{ removed: string[] } | { error: string }> {
+    const { data: existing, error: readError } = await supabase
+        .from("publication_medias")
+        .select("path")
+        .eq("publication_id", publicationId);
+    if (readError) return { error: readError.message };
+
+    const existingPaths = new Set((existing ?? []).map((m: { path: string }) => m.path));
+    const incoming = gallery.filter((item) => !existingPaths.has(item.path)).map((item) => item.path);
+
+    // Une photo nouvelle ne doit appartenir à aucune autre publication.
+    if (incoming.length > 0) {
+        const { data: taken, error } = await supabase.from("publication_medias").select("path").in("path", incoming);
+        if (error) return { error: error.message };
+        if (taken?.length) return { error: "Une des photos appartient déjà à une autre publication." };
+    }
+
+    if (gallery.length > 0) {
+        const { error } = await supabase.from("publication_medias").upsert(
+            gallery.map((item, position) => ({
+                publication_id: publicationId,
+                path: item.path,
+                legende: item.legende || null,
+                position,
+            })),
+            { onConflict: "path" },
+        );
+        if (error) return { error: error.message };
+    }
+
+    const kept = new Set(gallery.map((item) => item.path));
+    const removed = [...existingPaths].filter((path) => !kept.has(path));
+    if (removed.length > 0) {
+        const { error } = await supabase
+            .from("publication_medias")
+            .delete()
+            .eq("publication_id", publicationId)
+            .in("path", removed);
+        if (error) return { error: error.message };
+    }
+    return { removed };
 }
 
 export async function savePublication(input: SavePublicationInput): Promise<ActionResult> {
@@ -118,6 +175,9 @@ export async function savePublication(input: SavePublicationInput): Promise<Acti
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
 
     const { id, values, imagePath } = parsed.data;
+    const isEvent = values.kind === "evenement";
+    // Compte rendu, participation et galerie : événements seulement.
+    const gallery = isEvent ? parsed.data.gallery : [];
     const row = {
         kind: values.kind,
         title: values.title,
@@ -130,24 +190,44 @@ export async function savePublication(input: SavePublicationInput): Promise<Acti
         is_published: values.isPublished,
         is_featured: values.isFeatured,
         image_path: imagePath,
+        recap: isEvent && values.recap ? values.recap : null,
+        participation: isEvent && values.participation ? values.participation : null,
     };
 
     const { supabase } = staff;
+    let publicationId: string;
+    let previousCover: string | null = null;
 
     if (id) {
         const { data: previous } = await supabase.from("publications").select("image_path").eq("id", id).single();
         const { data, error } = await supabase.from("publications").update(row).eq("id", id).select("id");
         if (error) return { ok: false, error: `Enregistrement impossible : ${error.message}` };
         if (!data?.length) return { ok: false, error: "Publication introuvable." };
-        if (previous?.image_path && previous.image_path !== imagePath) await removeImage(supabase, previous.image_path);
-        revalidatePublicPages();
-        return { ok: true, id };
+        publicationId = id;
+        previousCover = previous?.image_path ?? null;
+    } else {
+        const { data, error } = await supabase.from("publications").insert(row).select("id").single();
+        if (error) return { ok: false, error: `Enregistrement impossible : ${error.message}` };
+        publicationId = data.id;
     }
 
-    const { data, error } = await supabase.from("publications").insert(row).select("id").single();
-    if (error) return { ok: false, error: `Enregistrement impossible : ${error.message}` };
+    const synced = await syncGallery(supabase, publicationId, gallery);
+    if ("error" in synced) {
+        revalidatePublicPages();
+        // La publication est enregistrée : son id évite de la dupliquer au prochain essai.
+        return {
+            ok: false,
+            error: `Publication enregistrée, mais galerie non mise à jour : ${synced.error}`,
+            savedId: publicationId,
+        };
+    }
+
+    await removeImages(supabase, [
+        ...synced.removed,
+        previousCover && previousCover !== imagePath ? previousCover : null,
+    ]);
     revalidatePublicPages();
-    return { ok: true, id: data.id };
+    return { ok: true, id: publicationId };
 }
 
 const idSchema = z.uuid();
@@ -177,10 +257,12 @@ export async function deletePublication(id: string): Promise<ActionResult> {
     if (!staff) return NOT_STAFF;
     if (!idSchema.safeParse(id).success) return { ok: false, error: "Identifiant invalide." };
 
+    // Chemins de la galerie lus avant la suppression (les lignes partent en cascade).
+    const { data: medias } = await staff.supabase.from("publication_medias").select("path").eq("publication_id", id);
     const { data, error } = await staff.supabase.from("publications").delete().eq("id", id).select("image_path");
     if (error) return { ok: false, error: error.message };
     if (!data?.length) return { ok: false, error: "Publication introuvable." };
-    await removeImage(staff.supabase, data[0].image_path);
+    await removeImages(staff.supabase, [data[0].image_path, ...(medias ?? []).map((m: { path: string }) => m.path)]);
     revalidatePublicPages();
     return { ok: true };
 }

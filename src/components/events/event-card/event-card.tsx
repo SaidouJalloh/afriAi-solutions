@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import styles from "@components/events/event-card/event-card.module.scss";
 import GraduationCapIcon from "@icons/graduation-cap";
 import CalendarClockIcon from "@icons/calendar-clock";
@@ -44,6 +45,11 @@ function CardBody({ event }: { event: EventItem }) {
                         {statusLabel}
                     </span>
                 )}
+                {event.photoCount > 0 && (
+                    <span className={styles.photoBadge}>
+                        {event.photoCount} photo{event.photoCount > 1 ? "s" : ""}
+                    </span>
+                )}
             </div>
 
             <div className={styles.content}>
@@ -66,9 +72,9 @@ function CardBody({ event }: { event: EventItem }) {
                         <MapPinIcon />
                         <span>{event.location}</span>
                     </p>
-                    {event.linkUrl && event.status !== "passe" && (
+                    {event.cta && (
                         <span className={styles.cta}>
-                            {event.linkLabel}
+                            {event.cta}
                             <ChevronDoubleRight className={styles.ctaIcon} />
                         </span>
                     )}
@@ -78,17 +84,29 @@ function CardBody({ event }: { event: EventItem }) {
     );
 }
 
-export default function EventCard({ event }: { event: EventItem }) {
+/**
+ * Carte d'un événement (vers sa page détail) ou d'une formation (vers son lien
+ * externe, nouvel onglet). `preview` : aperçu de l'admin, non cliquable.
+ */
+export default function EventCard({ event, preview = false }: { event: EventItem; preview?: boolean }) {
     const className = `${styles.card} ${event.status === "passe" ? styles.past : ""}`;
 
-    if (event.linkUrl) {
+    if (preview || !event.href) {
+        return (
+            <article className={className}>
+                <CardBody event={event} />
+            </article>
+        );
+    }
+
+    if (event.external) {
         return (
             <a
-                href={event.linkUrl}
+                href={event.href}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={`${className} ${styles.link}`}
-                aria-label={`${event.title} — ${event.linkLabel} (nouvel onglet)`}
+                aria-label={`${event.title} — ${event.cta ?? event.linkLabel} (nouvel onglet)`}
             >
                 <CardBody event={event} />
             </a>
@@ -96,8 +114,8 @@ export default function EventCard({ event }: { event: EventItem }) {
     }
 
     return (
-        <article className={className}>
+        <Link href={event.href} className={`${className} ${styles.link}`}>
             <CardBody event={event} />
-        </article>
+        </Link>
     );
 }

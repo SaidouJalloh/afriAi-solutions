@@ -54,6 +54,10 @@
     @apply absolute top-4 right-4 z-10 bg-white text-primary text-sm font-medium py-1.5 px-3.5 rounded-md shadow-sm;
 }
 
+.photoBadge {
+    @apply absolute bottom-4 left-4 z-10 bg-black/60 text-white text-xs font-medium py-1 px-2.5 rounded-md backdrop-blur-sm;
+}
+
 .badgePast {
     @apply text-muted-foreground;
 }

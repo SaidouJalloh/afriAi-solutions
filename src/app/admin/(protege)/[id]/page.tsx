@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import styles from "@/app/admin/admin.module.scss";
 import { requireStaff } from "@/lib/auth/staff";
-import { PUBLICATION_COLUMNS, type PublicationRow } from "@/lib/publications/model";
+import { MEDIA_COLUMNS, PUBLICATION_COLUMNS, type MediaRow, type PublicationRow } from "@/lib/publications/model";
 import PublicationForm from "@/app/admin/(protege)/publication-form";
 
 export const metadata = { title: "Modifier la publication" };
@@ -13,10 +13,14 @@ export default async function EditPublicationPage({ params }: { params: Promise<
     if (!z.uuid().safeParse(id).success) notFound();
 
     const { supabase } = await requireStaff();
-    const { data } = await supabase.from("publications").select(PUBLICATION_COLUMNS).eq("id", id).maybeSingle();
+    const [{ data }, { data: mediaData }] = await Promise.all([
+        supabase.from("publications").select(PUBLICATION_COLUMNS).eq("id", id).maybeSingle(),
+        supabase.from("publication_medias").select(MEDIA_COLUMNS).eq("publication_id", id).order("position"),
+    ]);
     if (!data) notFound();
 
     const publication = data as PublicationRow;
+    const medias = (mediaData ?? []) as MediaRow[];
 
     return (
         <>
@@ -28,7 +32,7 @@ export default async function EditPublicationPage({ params }: { params: Promise<
                     <h1 className={styles.pageTitle}>Modifier « {publication.title} »</h1>
                 </div>
             </div>
-            <PublicationForm publication={publication} />
+            <PublicationForm publication={publication} medias={medias} />
         </>
     );
 }

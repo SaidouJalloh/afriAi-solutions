@@ -58,7 +58,7 @@ function eventsJsonLd(events: EventItem[]) {
                         ? { "@type": "VirtualLocation", url: event.linkUrl ?? "https://afriaisolutions.com/evenements" }
                         : AFRIAI_PLACE,
                     ...(event.imageUrl && { image: [event.imageUrl] }),
-                    ...(event.linkUrl && { url: event.linkUrl }),
+                    url: `https://afriaisolutions.com/evenements/${event.slug}`,
                     organizer: {
                         "@type": "Organization",
                         name: "AfriAI Solutions",
