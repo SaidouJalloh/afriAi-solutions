@@ -1,9 +1,30 @@
 import type { NextConfig } from "next";
 
 // Photos des événements et formations : bucket public Supabase `vitrine-medias`.
-const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
-    ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname
-    : undefined;
+const supabaseHost = supabaseHostname(process.env.NEXT_PUBLIC_SUPABASE_URL);
+
+/**
+ * Hôte du projet Supabase. Absente : le site se construit sans admin ni
+ * événements. Présente mais invalide (nom de la variable collé à la place de
+ * sa valeur, par exemple) : le build s'arrête avec un message clair, plutôt
+ * que de déployer une admin en erreur. La valeur reçue n'est pas affichée.
+ */
+function supabaseHostname(value: string | undefined) {
+    if (!value) return undefined;
+    let url: URL | undefined;
+    try {
+        url = new URL(value);
+    } catch {
+        // Adresse illisible : traitée ci-dessous.
+    }
+    if (!url || url.protocol !== "https:") {
+        throw new Error(
+            "NEXT_PUBLIC_SUPABASE_URL est invalide : attendu une adresse du type https://<projet>.supabase.co. " +
+                "Corrigez sa valeur dans les variables d'environnement (Vercel : Settings → Environment Variables), puis redéployez.",
+        );
+    }
+    return url.hostname;
+}
 
 const nextConfig: NextConfig = {
     images: {
