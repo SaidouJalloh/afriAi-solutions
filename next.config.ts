@@ -48,9 +48,10 @@ const nextConfig: NextConfig = {
                         value: "max-age=31536000; includeSubDomains",
                     },
                     {
+                        // script-src www.googletagmanager.com : Google Analytics (gtag.js).
                         // img-src blob: : aperçus des photos choisies dans l'admin avant l'envoi.
                         key: "Content-Security-Policy",
-                        value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdn.vercel-analytics.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https:; frame-src https://www.google.com;",
+                        value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdn.vercel-analytics.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https:; frame-src https://www.google.com;",
                     },
                     {
                         key: "X-Frame-Options",
