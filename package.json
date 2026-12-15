@@ -14,6 +14,8 @@
         "@fontsource/raleway": "^5.2.8",
         "@hookform/resolvers": "^5.2.2",
         "@next/third-parties": "^16.2.2",
+        "@supabase/ssr": "0.12.7",
+        "@supabase/supabase-js": "2.120.0",
         "framer-motion": "^12.23.24",
         "next": "16.1.6",
         "react": "19.2.4",
@@ -22,6 +24,7 @@
         "react-hot-toast": "^2.6.0",
         "resend": "^6.4.2",
         "sass": "^1.97.3",
+        "server-only": "0.0.1",
         "swiper": "^12.0.3",
         "zod": "^4.1.12"
     },

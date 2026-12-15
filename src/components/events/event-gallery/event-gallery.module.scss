@@ -1,0 +1,78 @@
+/* event-gallery.module.scss */
+
+.photoGrid {
+    @apply grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4;
+}
+
+.item {
+    @apply flex flex-col gap-1.5;
+}
+
+.thumb {
+    @apply relative block w-full aspect-[4/3] overflow-hidden rounded-xl bg-muted cursor-zoom-in;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2;
+}
+
+.thumbImage {
+    @apply object-cover transition-transform duration-500 ease-out;
+}
+
+.thumb:hover .thumbImage {
+    @apply scale-[1.05];
+}
+
+.caption {
+    @apply text-xs text-muted-foreground leading-snug;
+}
+
+/* ─── Visionneuse ─────────────────────────────────────────────────── */
+
+.dialog {
+    @apply m-0 p-0 w-screen h-screen max-w-none max-h-none bg-transparent text-white;
+}
+
+.dialog::backdrop {
+    background: rgb(10 8 40 / 0.92);
+}
+
+.viewer {
+    @apply relative w-full h-full flex flex-col;
+}
+
+.toolbar {
+    @apply flex items-center justify-between px-4 sm:px-6 py-3 text-sm text-white/80;
+}
+
+.figure {
+    @apply flex-1 min-h-0 flex flex-col items-center justify-center gap-3 px-4 sm:px-20 pb-6;
+}
+
+.frame {
+    @apply relative w-full flex-1 min-h-0;
+}
+
+.fullImage {
+    @apply object-contain;
+}
+
+.fullCaption {
+    @apply text-sm text-white/90 text-center max-w-2xl;
+}
+
+.iconButton {
+    @apply inline-flex items-center justify-center w-11 h-11 rounded-full bg-white/10 text-white text-2xl leading-none;
+    @apply hover:bg-white/20 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white;
+}
+
+.prev,
+.next {
+    @apply absolute top-1/2 -translate-y-1/2;
+}
+
+.prev {
+    @apply left-2 sm:left-5;
+}
+
+.next {
+    @apply right-2 sm:right-5;
+}

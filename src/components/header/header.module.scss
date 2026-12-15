@@ -4,18 +4,18 @@
 }
 
 .logoContainer {
-    @apply py-2 flex items-center gap-2;
+    @apply py-2 flex items-center gap-2 shrink-0;
 }
 .navList {
-    @apply flex gap-5 justify-between items-center;
+    @apply flex lg:gap-4 mid-xl:gap-5 justify-between items-center;
 }
 
 .navItem {
-    @apply inline-block xl:text-lg text-base text-foreground font-medium cursor-pointer hover:text-primary transition;
+    @apply inline-block whitespace-nowrap mid-xl:text-lg lg:text-[0.95rem] text-base text-foreground font-medium cursor-pointer hover:text-primary transition;
 }
 
 .ctaButton {
-    @apply bg-primary xl:text-lg text-primary-foreground font-medium py-2.5 px-6 rounded-md shadow-sm hover:bg-[#1B1464] transition;
+    @apply bg-primary whitespace-nowrap shrink-0 mid-xl:text-lg lg:text-[0.95rem] text-base text-primary-foreground font-medium py-2.5 lg:px-5 mid-xl:px-6 rounded-md shadow-sm hover:bg-[#1B1464] transition;
 }
 
 // Mobile and Tablet Navigation

@@ -1,0 +1,18 @@
+/* events-cta.module.scss */
+
+.section {
+    @apply xl:w-[80%] w-[90%] max-w-[90rem] mx-auto lg:mt-28 mt-20;
+}
+
+.wrapper {
+    @apply flex flex-col sm:flex-row items-center justify-center gap-4 text-center;
+}
+
+.text {
+    @apply font-poppins font-medium text-foreground lg:text-lg text-base;
+}
+
+.button {
+    @apply bg-primary text-primary-foreground font-semibold py-3 px-8 rounded-md shadow-sm;
+    @apply hover:bg-[#1B1464] transition max-w-max lg:text-base text-sm;
+}
