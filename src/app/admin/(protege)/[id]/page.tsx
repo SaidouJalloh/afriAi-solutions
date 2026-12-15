@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import styles from "@/app/admin/admin.module.scss";
-import { requireAdmin } from "@/lib/auth/admin";
+import { requireStaff } from "@/lib/auth/staff";
 import { PUBLICATION_COLUMNS, type PublicationRow } from "@/lib/publications/model";
 import PublicationForm from "@/app/admin/(protege)/publication-form";
 
@@ -12,7 +12,7 @@ export default async function EditPublicationPage({ params }: { params: Promise<
     const { id } = await params;
     if (!z.uuid().safeParse(id).success) notFound();
 
-    const { supabase } = await requireAdmin();
+    const { supabase } = await requireStaff();
     const { data } = await supabase.from("publications").select(PUBLICATION_COLUMNS).eq("id", id).maybeSingle();
     if (!data) notFound();
 

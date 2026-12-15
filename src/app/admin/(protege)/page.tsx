@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import styles from "@/app/admin/admin.module.scss";
-import { requireAdmin } from "@/lib/auth/admin";
+import { requireStaff } from "@/lib/auth/staff";
 import { mediaPublicUrl } from "@/lib/supabase/config";
 import {
     KIND_LABEL,
@@ -15,8 +15,13 @@ import RowActions from "@/app/admin/(protege)/row-actions";
 
 export const metadata = { title: "Publications" };
 
-export default async function AdminPublicationsPage() {
-    const { supabase } = await requireAdmin();
+export default async function AdminPublicationsPage({
+    searchParams,
+}: {
+    searchParams: Promise<{ mdp?: string }>;
+}) {
+    const { mdp } = await searchParams;
+    const { supabase } = await requireStaff();
     const { data, error } = await supabase
         .from("publications")
         .select(PUBLICATION_COLUMNS)
@@ -41,6 +46,12 @@ export default async function AdminPublicationsPage() {
                     + Nouvelle publication
                 </Link>
             </div>
+
+            {mdp === "ok" && (
+                <p role="status" className={styles.notice}>
+                    Mot de passe enregistré.
+                </p>
+            )}
 
             <div className={styles.stats}>
                 <span className={styles.stat}>

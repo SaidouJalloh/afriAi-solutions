@@ -26,8 +26,30 @@
     @apply flex items-center gap-4 text-sm;
 }
 
-.topbarEmail {
-    @apply hidden md:inline text-primary-foreground/70;
+.topbarUser {
+    @apply hidden md:inline text-primary-foreground font-medium;
+}
+
+.topbarRole {
+    @apply text-primary-foreground/70 font-normal;
+}
+
+/* Onglets sous la barre */
+.nav {
+    @apply border-t border-white/10;
+}
+
+.navInner {
+    @apply max-w-6xl mx-auto px-4 sm:px-6 flex gap-1 overflow-x-auto;
+}
+
+.navLink {
+    @apply whitespace-nowrap text-sm text-primary-foreground/75 px-3 py-2.5 border-b-2 border-transparent transition;
+    @apply hover:text-white;
+}
+
+.navLinkActive {
+    @apply text-white font-medium border-white;
 }
 
 .topbarLink {
@@ -353,4 +375,56 @@
 
 .loginError {
     @apply text-sm text-red-700 bg-red-50 border border-red-200 rounded-md px-3 py-2;
+}
+
+/* ─── Mot de passe et comptes ──────────────────────────────────────── */
+
+.narrow {
+    @apply w-full max-w-lg flex flex-col gap-5;
+}
+
+.notice {
+    @apply text-sm rounded-md border border-emerald-200 bg-emerald-50 text-emerald-800 px-3 py-2;
+}
+
+.inlineField {
+    @apply flex gap-2;
+}
+
+.mono {
+    @apply font-mono tracking-wide;
+}
+
+.accountRow {
+    @apply grid gap-3 p-4 items-center;
+    /* Mobile : 2 colonnes, comme .row (les blocs partagés s'étalent sur 2). */
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+
+    > .rowMain {
+        @apply col-span-2 lg:col-span-1;
+    }
+
+    @media (min-width: 1025px) {
+        grid-template-columns: minmax(0, 1fr) 13rem 13rem auto;
+    }
+}
+
+.rowFull {
+    @apply col-span-full;
+}
+
+.credentials {
+    @apply flex flex-col gap-3 rounded-lg border border-primary/20 bg-primary/[0.03] p-4;
+}
+
+.credentialsHeader {
+    @apply flex flex-col gap-1;
+}
+
+.credentialsTitle {
+    @apply font-poppins font-semibold text-sm;
+}
+
+.credentialsText {
+    @apply whitespace-pre-wrap break-words rounded-md bg-white border border-border p-3 text-xs leading-relaxed font-mono select-all;
 }

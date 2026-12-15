@@ -3,15 +3,18 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { getAdmin } from "@/lib/auth/admin";
+import { getActiveStaff, getStaff } from "@/lib/auth/staff";
+import { PASSWORD_MIN_LENGTH } from "@/lib/auth/roles";
 import { createSessionClient } from "@/lib/supabase/server";
+import { createServiceClient, isServiceConfigured } from "@/lib/supabase/service";
 import { MEDIA_BUCKET } from "@/lib/supabase/config";
 import { localInputToIso } from "@/lib/publications/model";
 import { savePublicationSchema, type SavePublicationInput } from "@/lib/publications/schema";
 
 export type ActionResult = { ok: true; id?: string } | { ok: false; error: string };
 
-const NOT_ADMIN: ActionResult = { ok: false, error: "Session expirée ou accès refusé. Reconnectez-vous." };
+const SESSION_EXPIRED = "Session expirée ou accès refusé. Reconnectez-vous.";
+const NOT_STAFF: ActionResult = { ok: false, error: SESSION_EXPIRED };
 
 /** Les pages publiques se régénèrent dès qu'une publication change. */
 function revalidatePublicPages() {
@@ -40,12 +43,57 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
     if (error || !data.user) {
         return { error: "Identifiants incorrects.", email };
     }
-    if (data.user.app_metadata?.vitrine_role !== "admin") {
+    // Le client porte maintenant la session : le RLS ne laisse lire que sa fiche.
+    const { data: membre } = await supabase.from("membres").select("doit_changer_mdp").eq("user_id", data.user.id).maybeSingle();
+    if (!membre) {
         await supabase.auth.signOut();
         return { error: "Ce compte n’a pas accès à l’administration.", email };
     }
 
-    redirect("/admin");
+    redirect(membre.doit_changer_mdp ? "/admin/mot-de-passe" : "/admin");
+}
+
+// ─── Mot de passe personnel ─────────────────────────────────────────────
+
+const passwordSchema = z
+    .object({
+        password: z
+            .string()
+            .min(PASSWORD_MIN_LENGTH, `Au moins ${PASSWORD_MIN_LENGTH} caractères.`)
+            .max(72, "72 caractères maximum."),
+        confirm: z.string(),
+    })
+    .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "Les deux mots de passe diffèrent." });
+
+export type PasswordState = { error: string | null };
+
+export async function changePassword(_prev: PasswordState, formData: FormData): Promise<PasswordState> {
+    // Mot de passe provisoire accepté ici : c'est justement la page pour le remplacer.
+    const staff = await getStaff();
+    if (!staff) return { error: SESSION_EXPIRED };
+
+    const parsed = passwordSchema.safeParse({ password: formData.get("password"), confirm: formData.get("confirm") });
+    if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+    const { error } = await staff.supabase.auth.updateUser({ password: parsed.data.password });
+    if (error) {
+        if (error.code === "same_password") return { error: "Choisissez un mot de passe différent de l’actuel." };
+        if (error.code === "weak_password") return { error: "Mot de passe trop faible : allongez-le ou variez les caractères." };
+        return { error: `Changement impossible : ${error.message}` };
+    }
+
+    if (staff.mustChangePassword) {
+        if (!isServiceConfigured()) {
+            return { error: "Mot de passe changé, mais la clé serveur manque pour lever l’obligation. Prévenez l’administrateur." };
+        }
+        const { error: flagError } = await createServiceClient()
+            .from("membres")
+            .update({ doit_changer_mdp: false })
+            .eq("user_id", staff.userId);
+        if (flagError) return { error: `Mot de passe changé, mais : ${flagError.message}` };
+    }
+
+    redirect("/admin?mdp=ok");
 }
 
 export async function signOut() {
@@ -63,8 +111,8 @@ async function removeImage(supabase: Awaited<ReturnType<typeof createSessionClie
 }
 
 export async function savePublication(input: SavePublicationInput): Promise<ActionResult> {
-    const admin = await getAdmin();
-    if (!admin) return NOT_ADMIN;
+    const staff = await getActiveStaff();
+    if (!staff) return NOT_STAFF;
 
     const parsed = savePublicationSchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -84,7 +132,7 @@ export async function savePublication(input: SavePublicationInput): Promise<Acti
         image_path: imagePath,
     };
 
-    const { supabase } = admin;
+    const { supabase } = staff;
 
     if (id) {
         const { data: previous } = await supabase.from("publications").select("image_path").eq("id", id).single();
@@ -105,11 +153,11 @@ export async function savePublication(input: SavePublicationInput): Promise<Acti
 const idSchema = z.uuid();
 
 async function updateFlags(id: string, patch: { is_published?: boolean; is_featured?: boolean }) {
-    const admin = await getAdmin();
-    if (!admin) return NOT_ADMIN;
+    const staff = await getActiveStaff();
+    if (!staff) return NOT_STAFF;
     if (!idSchema.safeParse(id).success) return { ok: false, error: "Identifiant invalide." } as const;
 
-    const { data, error } = await admin.supabase.from("publications").update(patch).eq("id", id).select("id");
+    const { data, error } = await staff.supabase.from("publications").update(patch).eq("id", id).select("id");
     if (error) return { ok: false, error: error.message } as const;
     if (!data?.length) return { ok: false, error: "Publication introuvable." } as const;
     revalidatePublicPages();
@@ -125,14 +173,14 @@ export async function setFeatured(id: string, value: boolean): Promise<ActionRes
 }
 
 export async function deletePublication(id: string): Promise<ActionResult> {
-    const admin = await getAdmin();
-    if (!admin) return NOT_ADMIN;
+    const staff = await getActiveStaff();
+    if (!staff) return NOT_STAFF;
     if (!idSchema.safeParse(id).success) return { ok: false, error: "Identifiant invalide." };
 
-    const { data, error } = await admin.supabase.from("publications").delete().eq("id", id).select("image_path");
+    const { data, error } = await staff.supabase.from("publications").delete().eq("id", id).select("image_path");
     if (error) return { ok: false, error: error.message };
     if (!data?.length) return { ok: false, error: "Publication introuvable." };
-    await removeImage(admin.supabase, data[0].image_path);
+    await removeImage(staff.supabase, data[0].image_path);
     revalidatePublicPages();
     return { ok: true };
 }
